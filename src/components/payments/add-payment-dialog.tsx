@@ -43,9 +43,10 @@ export function AddPaymentDialog({
   const [amount, setAmount] = useState<number | ''>('');
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [status, setStatus] = useState<Payment['status']>('due');
+  const [paymentMethod, setPaymentMethod] = useState<Payment['paymentMethod']>('Bank Transfer');
   
   const handleSave = () => {
-    if (!tenantId || amount === '' || !date) {
+    if (!tenantId || amount === '' || !date || !paymentMethod) {
         // Maybe show a toast?
         return;
     }
@@ -54,6 +55,7 @@ export function AddPaymentDialog({
       amount: Number(amount),
       date: date.toISOString(),
       status,
+      paymentMethod,
     });
     setOpen(false);
     // Reset form
@@ -61,6 +63,7 @@ export function AddPaymentDialog({
     setAmount('');
     setDate(new Date());
     setStatus('due');
+    setPaymentMethod('Bank Transfer');
   };
 
   return (
@@ -88,6 +91,19 @@ export function AddPaymentDialog({
                             {t.name}
                         </SelectItem>
                         ))}
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="paymentMethod">Payment Method</Label>
+                 <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as Payment['paymentMethod'])}>
+                    <SelectTrigger id="paymentMethod">
+                        <SelectValue placeholder="Select a method" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+                        <SelectItem value="Paypal">Paypal</SelectItem>
+                        <SelectItem value="Mobile Money">Mobile Money</SelectItem>
                     </SelectContent>
                 </Select>
             </div>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -77,6 +78,7 @@ export default function PaymentsPage() {
               <TableRow>
                 <TableHead>Tenant</TableHead>
                 <TableHead>Amount</TableHead>
+                <TableHead className="hidden md:table-cell">Method</TableHead>
                 <TableHead className="hidden md:table-cell">Date</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>
@@ -93,6 +95,9 @@ export default function PaymentsPage() {
                       {tenant?.name || 'N/A'}
                     </TableCell>
                     <TableCell>${payment.amount.toFixed(2)}</TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      {payment.paymentMethod}
+                    </TableCell>
                     <TableCell className="hidden md:table-cell">
                       {new Date(payment.date).toLocaleDateString()}
                     </TableCell>

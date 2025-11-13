@@ -1,3 +1,4 @@
+
 export type Property = {
   id: string;
   address: string;
@@ -26,6 +27,7 @@ export type Payment = {
   amount: number;
   date: string;
   status: 'paid' | 'due' | 'overdue';
+  paymentMethod: 'Bank Transfer' | 'Paypal' | 'Mobile Money';
 };
 
 export type MaintenanceRequest = {
@@ -73,10 +75,10 @@ export const tenants: Tenant[] = [
 ];
 
 export const payments: Payment[] = [
-  { id: 'pay1', tenantId: 't1', amount: 1200, date: '2024-06-01', status: 'paid' },
-  { id: 'pay2', tenantId: 't2', amount: 1550, date: '2024-06-01', status: 'paid' },
-  { id: 'pay3', tenantId: 't1', amount: 1200, date: '2024-07-01', status: 'due' },
-  { id: 'pay4', tenantId: 't3', amount: 950, date: '2024-06-05', status: 'overdue' },
+  { id: 'pay1', tenantId: 't1', amount: 1200, date: '2024-06-01', status: 'paid', paymentMethod: 'Bank Transfer' },
+  { id: 'pay2', tenantId: 't2', amount: 1550, date: '2024-06-01', status: 'paid', paymentMethod: 'Paypal' },
+  { id: 'pay3', tenantId: 't1', amount: 1200, date: '2024-07-01', status: 'due', paymentMethod: 'Bank Transfer' },
+  { id: 'pay4', tenantId: 't3', amount: 950, date: '2024-06-05', status: 'overdue', paymentMethod: 'Mobile Money' },
 ];
 
 export const maintenanceRequests: MaintenanceRequest[] = [
