@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Landmark, Lock, Mail } from "lucide-react"
+import { Landmark, Lock, User } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -22,19 +22,19 @@ export default function LoginPage() {
           </div>
           <CardTitle className="text-2xl font-bold text-center">Welcome to RentEase</CardTitle>
           <CardDescription className="text-center">
-            Enter your email below to login to your account
+            Enter your username below to login to your account
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="username">Username</Label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  id="email"
-                  type="email"
-                  placeholder="m@example.com"
+                  id="username"
+                  type="text"
+                  placeholder="username"
                   required
                   className="pl-10"
                 />
