@@ -1,3 +1,4 @@
+
 'use client';
 import Image from 'next/image';
 
@@ -77,18 +78,17 @@ export default function PropertiesPage() {
         title="Properties"
         description="View and manage all your properties."
       >
-        <AddEditPropertyDialog 
+        <Button onClick={openAddDialog}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Property
+        </Button>
+      </PageHeader>
+      <AddEditPropertyDialog 
             isOpen={isAddDialogOpen}
             setIsOpen={setIsAddDialogOpen}
             onSave={handleSaveProperty}
             property={editingProperty}
-        >
-            <Button onClick={openAddDialog}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Add Property
-            </Button>
-        </AddEditPropertyDialog>
-      </PageHeader>
+      />
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {properties.map((property) => {
           const tenant = tenants.find((t) => t.id === property.tenantId);
@@ -109,7 +109,7 @@ export default function PropertiesPage() {
                 <div className="grid gap-1">
                   <CardTitle className="text-lg font-headline">{property.name}</CardTitle>
                   <CardDescription>{property.address}</CardDescription>
-                  <p className="text-primary-foreground font-semibold">${property.rent}/month</p>
+                  <p className="font-semibold">${property.rent}/month</p>
                 </div>
                 <div className="mt-4 flex items-center gap-4 text-sm text-muted-foreground">
                     <div className="flex items-center gap-1">

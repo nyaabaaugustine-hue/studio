@@ -1,16 +1,15 @@
+
+'use client';
+
 import {
-  Activity,
   ArrowUpRight,
   Building2,
   CircleDollarSign,
   Users,
   Wrench,
 } from 'lucide-react';
-import Link from 'next/link';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -19,18 +18,51 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { PageHeader } from '@/components/page-header';
-import { maintenanceRequests, payments, properties, tenants } from '@/lib/data';
+import {
+  maintenanceRequests,
+  payments,
+  properties,
+  tenants,
+  landlord,
+} from '@/lib/data';
 import { DashboardChart } from '@/components/dashboard/dashboard-chart';
 
 export default function DashboardPage() {
-  const activeTenants = tenants.filter(t => t.status === 'active').length;
+  const activeTenants = tenants.filter((t) => t.status === 'active').length;
   const totalProperties = properties.length;
-  const openMaintenance = maintenanceRequests.filter(m => m.status !== 'resolved').length;
-  const outstandingRent = payments.filter(p => p.status === 'overdue').reduce((acc, p) => acc + p.amount, 0);
+  const openMaintenance = maintenanceRequests.filter(
+    (m) => m.status !== 'resolved'
+  ).length;
+  const outstandingRent = payments
+    .filter((p) => p.status === 'overdue')
+    .reduce((acc, p) => acc + p.amount, 0);
+
+  const recentPayments = [...payments]
+    .filter((p) => p.status === 'paid')
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 2);
+
+  const recentMaintenance = [...maintenanceRequests]
+    .sort(
+      (a, b) =>
+        new Date(b.dateReported).getTime() - new Date(a.dateReported).getTime()
+    )
+    .slice(0, 1);
+
+  const recentActivities = [...recentPayments, ...recentMaintenance].sort(
+    (a, b) => {
+      const dateA = 'date' in a ? a.date : a.dateReported;
+      const dateB = 'date' in b ? b.date : b.dateReported;
+      return new Date(dateB).getTime() - new Date(dateA).getTime();
+    }
+  );
 
   return (
     <>
-      <PageHeader title="Dashboard" description="Welcome back, here's a look at your properties." />
+      <PageHeader
+        title="Dashboard"
+        description="Welcome back, here's a look at your properties."
+      />
       <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -60,7 +92,9 @@ export default function DashboardPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Unresolved Maintenance</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Unresolved Maintenance
+            </CardTitle>
             <Wrench className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -78,10 +112,10 @@ export default function DashboardPage() {
             <CircleDollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${outstandingRent.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground">
-              From 1 tenant
-            </p>
+            <div className="text-2xl font-bold">
+              ${outstandingRent.toLocaleString()}
+            </div>
+            <p className="text-xs text-muted-foreground">From 1 tenant</p>
           </CardContent>
         </Card>
       </div>
@@ -95,51 +129,80 @@ export default function DashboardPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-8">
-             <div className="flex items-center gap-4">
-              <Avatar className="hidden h-9 w-9 sm:flex">
-                <AvatarImage src="https://picsum.photos/seed/tenant2/100/100" alt="Avatar" />
-                <AvatarFallback>JS</AvatarFallback>
-              </Avatar>
-              <div className="grid gap-1">
-                <p className="text-sm font-medium leading-none">
-                  Payment Received
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  Jane Smith paid $1,550 for 456 Oak Ave.
-                </p>
-              </div>
-              <div className="ml-auto font-medium">+$1,550.00</div>
-            </div>
-            <div className="flex items-center gap-4">
-              <Avatar className="hidden h-9 w-9 sm:flex">
-                <AvatarImage src="https://picsum.photos/seed/tenant1/100/100" alt="Avatar" />
-                <AvatarFallback>JD</AvatarFallback>
-              </Avatar>
-              <div className="grid gap-1">
-                <p className="text-sm font-medium leading-none">
-                  New Maintenance Request
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  From John Doe for 123 Maple St.
-                </p>
-              </div>
-              <div className="ml-auto font-medium text-destructive">-</div>
-            </div>
-             <div className="flex items-center gap-4">
-              <Avatar className="hidden h-9 w-9 sm:flex">
-                <AvatarImage src="https://picsum.photos/seed/tenant1/100/100" alt="Avatar" />
-                <AvatarFallback>JD</AvatarFallback>
-              </Avatar>
-              <div className="grid gap-1">
-                <p className="text-sm font-medium leading-none">
-                  Payment Received
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  John Doe paid $1,200 for 123 Maple St.
-                </p>
-              </div>
-              <div className="ml-auto font-medium">+$1,200.00</div>
-            </div>
+            {recentActivities.length > 0 ? (
+              recentActivities.map((activity) => {
+                if ('amount' in activity) {
+                  // It's a Payment
+                  const tenant = tenants.find(
+                    (t) => t.id === activity.tenantId
+                  );
+                  const property = properties.find(
+                    (p) => p.id === tenant?.propertyId
+                  );
+                  return (
+                    <div key={activity.id} className="flex items-center gap-4">
+                      <Avatar className="hidden h-9 w-9 sm:flex">
+                        <AvatarImage
+                          src={tenant?.avatarUrl}
+                          alt="Avatar"
+                        />
+                        <AvatarFallback>
+                          {tenant?.name.slice(0, 2)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="grid gap-1">
+                        <p className="text-sm font-medium leading-none">
+                          Payment Received
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {tenant?.name} paid ${activity.amount.toFixed(2)} for{' '}
+                          {property?.name}.
+                        </p>
+                      </div>
+                      <div className="ml-auto font-medium">
+                        +${activity.amount.toFixed(2)}
+                      </div>
+                    </div>
+                  );
+                } else {
+                  // It's a MaintenanceRequest
+                  const tenant = tenants.find(
+                    (t) => t.id === activity.tenantId
+                  );
+                  const property = properties.find(
+                    (p) => p.id === activity.propertyId
+                  );
+                  return (
+                    <div key={activity.id} className="flex items-center gap-4">
+                      <Avatar className="hidden h-9 w-9 sm:flex">
+                        <AvatarImage
+                          src={tenant?.avatarUrl}
+                          alt="Avatar"
+                        />
+                        <AvatarFallback>
+                          {tenant?.name.slice(0, 2)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="grid gap-1">
+                        <p className="text-sm font-medium leading-none">
+                          New Maintenance Request
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          From {tenant?.name} for {property?.name}.
+                        </p>
+                      </div>
+                      <div className="ml-auto font-medium text-destructive">
+                        -
+                      </div>
+                    </div>
+                  );
+                }
+              })
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No recent activity.
+              </p>
+            )}
           </CardContent>
         </Card>
       </div>

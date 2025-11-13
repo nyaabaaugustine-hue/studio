@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,13 +19,12 @@ import { useState, ChangeEvent, useEffect } from "react";
 
 type AddEditPropertyDialogProps = {
   property?: Property | null;
-  children: React.ReactNode;
   onSave: (property: Omit<Property, "id">, id?: string) => void;
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
 };
 
-export function AddEditPropertyDialog({ property, children, onSave, isOpen, setIsOpen }: AddEditPropertyDialogProps) {
+export function AddEditPropertyDialog({ property, onSave, isOpen, setIsOpen }: AddEditPropertyDialogProps) {
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [rent, setRent] = useState<number | ''>('');
@@ -74,10 +73,13 @@ export function AddEditPropertyDialog({ property, children, onSave, isOpen, setI
     onSave({ name, address, rent: Number(rent), bedrooms, bathrooms, imageUrl, imageHint: 'new property' }, property?.id);
     setIsOpen(false);
   };
+  
+  const handleOpenChange = (open: boolean) => {
+    setIsOpen(open);
+  }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{property ? "Edit Property" : "Add New Property"}</DialogTitle>
