@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Settings,
   ShieldAlert,
+  ShieldHalf,
   Users,
   Wrench,
 } from 'lucide-react';
@@ -36,6 +37,7 @@ const menuItems = [
   { href: '/complaints', label: 'Complaints', icon: ShieldAlert },
   { href: '/messaging', label: 'Messaging', icon: MessageSquare, badge: 2 },
   { href: '/notifications', label: 'Notifications', icon: Bell },
+  { href: '/admin', label: 'Admin', icon: ShieldHalf },
 ];
 
 export function AppSidebar() {
