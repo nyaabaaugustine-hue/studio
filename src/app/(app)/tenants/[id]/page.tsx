@@ -5,11 +5,11 @@ import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
-  tenants,
-  properties,
-  payments,
-  maintenanceRequests,
-  complaints,
+  tenants as mockTenants,
+  properties as mockProperties,
+  payments as mockPayments,
+  maintenanceRequests as mockMaintenanceRequests,
+  complaints as mockComplaints,
   type Tenant,
   type Property,
   type Payment,
@@ -45,27 +45,77 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { notFound } from 'next/navigation';
+import { useDoc, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc, collection, query, where, collectionGroup } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function TenantDetailPage() {
   const params = useParams();
   const tenantId = params.id as string;
+  const firestore = useFirestore();
 
-  const tenant = tenants.find((t) => t.id === tenantId);
+  const tenantDocRef = useMemoFirebase(() => {
+    if (!firestore || !tenantId) return null;
+    return doc(firestore, 'users', tenantId);
+  }, [firestore, tenantId]);
 
-  if (!tenant) {
-    notFound();
+  const { data: tenant, isLoading: loadingTenant } = useDoc<Tenant>(tenantDocRef);
+
+  const propertyDocRef = useMemoFirebase(() => {
+    if (!firestore || !tenant?.propertyId || !tenant?.landlordId) return null;
+    // Assuming properties are in a top-level collection for simplicity here
+    // a more robust way would be landlords/{landlordId}/properties/{propId}
+    return doc(firestore, `landlords/${tenant.landlordId}/properties`, tenant.propertyId);
+  }, [firestore, tenant]);
+  
+  const { data: property, isLoading: loadingProperty } = useDoc<Property>(propertyDocRef);
+
+  const paymentsQuery = useMemoFirebase(() => {
+    if (!firestore || !tenantId) return null;
+    return query(collectionGroup(firestore, 'payments'), where('tenantId', '==', tenantId));
+  }, [firestore, tenantId]);
+  
+  const { data: tenantPayments, isLoading: loadingPayments } = useCollection<Payment>(paymentsQuery);
+
+  const maintenanceQuery = useMemoFirebase(() => {
+    if (!firestore || !tenantId) return null;
+    return query(collectionGroup(firestore, 'maintenanceRequests'), where('tenantId', '==', tenantId));
+  }, [firestore, tenantId]);
+  
+  const { data: tenantMaintenanceRequests, isLoading: loadingMaintenance } = useCollection<MaintenanceRequest>(maintenanceQuery);
+  
+  const complaintsQuery = useMemoFirebase(() => {
+    if (!firestore || !tenantId) return null;
+    return query(collectionGroup(firestore, 'complaints'), where('submittedById', '==', tenantId));
+  }, [firestore, tenantId]);
+
+  const { data: tenantComplaints, isLoading: loadingComplaints } = useCollection<Complaint>(complaintsQuery);
+
+  if (loadingTenant) {
+      return (
+          <>
+            <PageHeader title={<Skeleton className="h-8 w-48" />} description={<Skeleton className="h-4 w-64" />} />
+             <div className="grid gap-8 md:grid-cols-3">
+                <div className="md:col-span-1 space-y-8">
+                    <Skeleton className="h-64 w-full" />
+                    <Skeleton className="h-48 w-full" />
+                </div>
+                <div className="md:col-span-2 space-y-8">
+                    <Skeleton className="h-64 w-full" />
+                    <Skeleton className="h-64 w-full" />
+                </div>
+            </div>
+          </>
+      )
   }
 
-  const property = properties.find((p) => p.id === tenant.propertyId);
-  const tenantPayments = payments.filter((p) => p.tenantId === tenant.id);
-  const tenantMaintenanceRequests = maintenanceRequests.filter(
-    (m) => m.tenantId === tenant.id
-  );
-  const tenantComplaints = complaints.filter(c => c.submittedById === tenant.id);
+  if (!tenant) {
+    return notFound();
+  }
 
   const rentBalance = tenantPayments
-    .filter((p) => p.status === 'overdue')
-    .reduce((acc, p) => acc + p.amount, 0);
+    ?.filter((p) => p.status === 'overdue')
+    .reduce((acc, p) => acc + p.amount, 0) || 0;
 
   return (
     <>
@@ -121,6 +171,7 @@ export default function TenantDetailPage() {
             </CardContent>
           </Card>
 
+          {loadingProperty && <Skeleton className="h-48 w-full" />}
           {property && (
             <Card>
               <CardHeader>
@@ -161,45 +212,48 @@ export default function TenantDetailPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Amount</TableHead>
-                    <TableHead>Method</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {tenantPayments.slice(0, 5).map((payment) => (
-                    <TableRow key={payment.id}>
-                      <TableCell>
-                        {new Date(payment.date).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell>${payment.amount.toFixed(2)}</TableCell>
-                      <TableCell>{payment.paymentMethod}</TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            payment.status === 'paid'
-                              ? 'default'
-                              : payment.status === 'overdue'
-                              ? 'destructive'
-                              : 'secondary'
-                          }
-                           className={
-                            payment.status === 'paid'
-                                ? 'bg-green-700/20 text-green-400 border-green-700/30'
-                                : ''
-                            }
-                        >
-                          {payment.status}
-                        </Badge>
-                      </TableCell>
+              {loadingPayments ? <Skeleton className="h-32 w-full"/> : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead>Method</TableHead>
+                      <TableHead>Status</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {tenantPayments && tenantPayments.slice(0, 5).map((payment) => (
+                      <TableRow key={payment.id}>
+                        <TableCell>
+                          {new Date(payment.date).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell>${payment.amount.toFixed(2)}</TableCell>
+                        <TableCell>{payment.paymentMethod}</TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={
+                              payment.status === 'paid'
+                                ? 'default'
+                                : payment.status === 'overdue'
+                                ? 'destructive'
+                                : 'secondary'
+                            }
+                            className={
+                              payment.status === 'paid'
+                                  ? 'bg-green-700/20 text-green-400 border-green-700/30'
+                                  : ''
+                              }
+                          >
+                            {payment.status}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                     {tenantPayments?.length === 0 && <TableRow><TableCell colSpan={4} className="text-center">No payment history.</TableCell></TableRow>}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
 
@@ -211,43 +265,46 @@ export default function TenantDetailPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-                <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Issue</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {tenantMaintenanceRequests.slice(0, 5).map((req) => (
-                    <TableRow key={req.id}>
-                      <TableCell>
-                        {new Date(req.dateReported).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell>{req.issue}</TableCell>
-                      <TableCell>
-                       <Badge
-                            variant={
-                            req.status === 'resolved'
-                                ? 'default'
-                                : req.status === 'pending'
-                                ? 'destructive'
-                                : 'secondary'
-                            }
-                            className={
-                            req.status === 'resolved'
-                                ? 'bg-green-700/20 text-green-400 border-green-700/30'
-                                : ''
-                            }
-                        >
-                          {req.status}
-                        </Badge>
-                      </TableCell>
+              {loadingMaintenance ? <Skeleton className="h-32 w-full" /> : (
+                  <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Issue</TableHead>
+                      <TableHead>Status</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {tenantMaintenanceRequests && tenantMaintenanceRequests.slice(0, 5).map((req) => (
+                      <TableRow key={req.id}>
+                        <TableCell>
+                          {new Date(req.dateReported).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell>{req.issue}</TableCell>
+                        <TableCell>
+                        <Badge
+                              variant={
+                              req.status === 'resolved'
+                                  ? 'default'
+                                  : req.status === 'pending'
+                                  ? 'destructive'
+                                  : 'secondary'
+                              }
+                              className={
+                              req.status === 'resolved'
+                                  ? 'bg-green-700/20 text-green-400 border-green-700/30'
+                                  : ''
+                              }
+                          >
+                            {req.status}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {tenantMaintenanceRequests?.length === 0 && <TableRow><TableCell colSpan={3} className="text-center">No maintenance requests.</TableCell></TableRow>}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
           
@@ -259,43 +316,46 @@ export default function TenantDetailPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-                <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Title</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {tenantComplaints.slice(0, 5).map((complaint) => (
-                    <TableRow key={complaint.id}>
-                      <TableCell>
-                        {new Date(complaint.createdAt).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell>{complaint.title}</TableCell>
-                      <TableCell>
-                       <Badge
-                            variant={
-                            complaint.status === 'resolved'
-                                ? 'default'
-                                : complaint.status === 'pending'
-                                ? 'destructive'
-                                : 'secondary'
-                            }
-                            className={
-                            complaint.status === 'resolved'
-                                ? 'bg-green-700/20 text-green-400 border-green-700/30'
-                                : ''
-                            }
-                        >
-                          {complaint.status}
-                        </Badge>
-                      </TableCell>
+              {loadingComplaints ? <Skeleton className="h-32 w-full" /> : (
+                  <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Title</TableHead>
+                      <TableHead>Status</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {tenantComplaints && tenantComplaints.slice(0, 5).map((complaint) => (
+                      <TableRow key={complaint.id}>
+                        <TableCell>
+                          {new Date(complaint.createdAt).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell>{complaint.title}</TableCell>
+                        <TableCell>
+                        <Badge
+                              variant={
+                              complaint.status === 'resolved'
+                                  ? 'default'
+                                  : complaint.status === 'pending'
+                                  ? 'destructive'
+                                  : 'secondary'
+                              }
+                              className={
+                              complaint.status === 'resolved'
+                                  ? 'bg-green-700/20 text-green-400 border-green-700/30'
+                                  : ''
+                              }
+                          >
+                            {complaint.status}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                     {tenantComplaints?.length === 0 && <TableRow><TableCell colSpan={3} className="text-center">No complaints filed.</TableCell></TableRow>}
+                  </TableBody>
+                </Table>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -303,3 +363,4 @@ export default function TenantDetailPage() {
     </>
   );
 }
+

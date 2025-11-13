@@ -9,11 +9,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tenant, properties as allProperties } from "@/lib/data";
+import { Tenant, Property } from "@/lib/data";
 import { UploadCloud } from "lucide-react";
 import Image from "next/image";
 import { useState, ChangeEvent, useEffect } from "react";
@@ -30,10 +29,11 @@ import { format } from "date-fns";
 import { Calendar } from "../ui/calendar";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection, query, where } from "firebase/firestore";
 
 type AddEditTenantDialogProps = {
   tenant?: Tenant | null;
-  children: React.ReactNode;
   onSave: (tenant: Omit<Tenant, "id" | "role" | "username">, id?: string) => void;
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
@@ -41,12 +41,13 @@ type AddEditTenantDialogProps = {
 
 export function AddEditTenantDialog({
   tenant,
-  children,
   onSave,
   isOpen,
   setIsOpen,
 }: AddEditTenantDialogProps) {
   const { user } = useAuth();
+  const firestore = useFirestore();
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [propertyId, setPropertyId] = useState("");
@@ -55,9 +56,15 @@ export function AddEditTenantDialog({
   const [avatarUrl, setAvatarUrl] = useState("https://picsum.photos/seed/newtenant/100/100");
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
-  const properties = user?.role === 'Landlord'
-    ? allProperties.filter(p => p.landlordId === user.id)
-    : allProperties;
+  const propertiesQuery = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    if (user.role === 'Landlord') {
+      return query(collection(firestore, 'properties'), where('landlordId', '==', user.id));
+    }
+    return collection(firestore, 'properties');
+  }, [firestore, user]);
+
+  const { data: properties } = useCollection<Property>(propertiesQuery as any);
 
   useEffect(() => {
     if (isOpen && tenant) {
@@ -68,8 +75,8 @@ export function AddEditTenantDialog({
       setRentDueDate(new Date(tenant.rentDueDate));
       setAvatarUrl(tenant.avatarUrl);
       setAvatarPreview(tenant.avatarUrl);
-    } else if (!isOpen) {
-      // Reset form when dialog is closed
+    } else if (isOpen && !tenant) {
+      // Reset form for new tenant
       setName("");
       setEmail("");
       setPropertyId("");
@@ -79,6 +86,10 @@ export function AddEditTenantDialog({
       setAvatarPreview(null);
     }
   }, [tenant, isOpen]);
+  
+  const handleOpenChange = (open: boolean) => {
+      setIsOpen(open);
+  }
 
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -95,6 +106,13 @@ export function AddEditTenantDialog({
 
   const handleSave = () => {
     if (!name || !email || !propertyId || !rentDueDate || !user || user.role === 'Tenant') return;
+    const selectedProperty = properties?.find(p => p.id === propertyId);
+    
+    if (!selectedProperty) {
+        console.error("Selected property not found");
+        return;
+    }
+
     onSave(
       {
         name,
@@ -104,7 +122,7 @@ export function AddEditTenantDialog({
         rentDueDate: rentDueDate.toISOString(),
         avatarUrl,
         avatarHint: "new tenant",
-        landlordId: user.role === 'Landlord' ? user.id : allProperties.find(p => p.id === propertyId)?.landlordId || ''
+        landlordId: selectedProperty.landlordId
       },
       tenant?.id
     );
@@ -112,8 +130,7 @@ export function AddEditTenantDialog({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{tenant ? "Edit Tenant" : "Add New Tenant"}</DialogTitle>
@@ -187,7 +204,7 @@ export function AddEditTenantDialog({
                         <SelectValue placeholder="Select a property" />
                         </SelectTrigger>
                         <SelectContent>
-                        {properties.map((prop) => (
+                        {properties?.map((prop) => (
                             <SelectItem key={prop.id} value={prop.id}>
                             {prop.name}
                             </SelectItem>
@@ -252,3 +269,4 @@ export function AddEditTenantDialog({
     </Dialog>
   );
 }
+
