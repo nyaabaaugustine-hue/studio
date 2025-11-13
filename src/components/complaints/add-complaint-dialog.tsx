@@ -23,53 +23,67 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import type { Complaint } from '@/lib/data';
 import { properties, tenants, landlord } from '@/lib/data';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 type AddEditComplaintDialogProps = {
   complaint?: Complaint | null;
   children: React.ReactNode;
-  onSave: (complaint: Omit<Complaint, 'id'>) => void;
+  onSave: (complaint: Omit<Complaint, 'id'>, id?: string) => void;
+  isOpen: boolean;
+  setIsOpen: (isOpen: boolean) => void;
 };
 
 export function AddEditComplaintDialog({
   complaint,
   children,
   onSave,
+  isOpen,
+  setIsOpen,
 }: AddEditComplaintDialogProps) {
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState(complaint?.title || '');
-  const [description, setDescription] = useState(complaint?.description || '');
-  const [propertyId, setPropertyId] = useState(complaint?.propertyId || '');
-  const [submittedById, setSubmittedById] = useState(
-    complaint?.submittedById || ''
-  );
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [propertyId, setPropertyId] = useState('');
+  const [submittedById, setSubmittedById] = useState('');
+
+  useEffect(() => {
+    if (isOpen && complaint) {
+      setTitle(complaint.title);
+      setDescription(complaint.description);
+      setPropertyId(complaint.propertyId);
+      setSubmittedById(complaint.submittedById);
+    } else if (!isOpen) {
+      // Reset form when dialog is closed
+      setTitle('');
+      setDescription('');
+      setPropertyId('');
+      setSubmittedById('');
+    }
+  }, [complaint, isOpen]);
 
   const allUsers = [landlord, ...tenants];
 
   const handleSave = () => {
     if (!title || !description || !propertyId || !submittedById) {
-        // Maybe show a toast?
-        return;
+      // Maybe show a toast?
+      return;
     }
-    onSave({
-      title,
-      description,
-      propertyId,
-      submittedById,
-      status: 'pending',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
-    setOpen(false);
-    // Reset form
-    setTitle('');
-    setDescription('');
-    setPropertyId('');
-    setSubmittedById('');
+    onSave(
+      {
+        title,
+        description,
+        propertyId,
+        submittedById,
+        status: complaint?.status || 'pending',
+        createdAt: complaint?.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      complaint?.id
+    );
+    setIsOpen(false);
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
@@ -111,10 +125,7 @@ export function AddEditComplaintDialog({
             <Label htmlFor="property" className="text-right">
               Property
             </Label>
-            <Select
-              value={propertyId}
-              onValueChange={setPropertyId}
-            >
+            <Select value={propertyId} onValueChange={setPropertyId}>
               <SelectTrigger className="col-span-3">
                 <SelectValue placeholder="Select a property" />
               </SelectTrigger>
@@ -131,10 +142,7 @@ export function AddEditComplaintDialog({
             <Label htmlFor="submitter" className="text-right">
               Submitter
             </Label>
-            <Select
-              value={submittedById}
-              onValueChange={setSubmittedById}
-            >
+            <Select value={submittedById} onValueChange={setSubmittedById}>
               <SelectTrigger className="col-span-3">
                 <SelectValue placeholder="Select a user" />
               </SelectTrigger>
@@ -149,7 +157,9 @@ export function AddEditComplaintDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => setIsOpen(false)}>
+            Cancel
+          </Button>
           <Button onClick={handleSave}>Save Complaint</Button>
         </DialogFooter>
       </DialogContent>

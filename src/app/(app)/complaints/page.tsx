@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from 'react';
-import { PlusCircle } from 'lucide-react';
+import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -23,24 +23,80 @@ import {
 } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { AddEditComplaintDialog } from '@/components/complaints/add-complaint-dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
-type User = typeof tenants[0] | typeof landlord;
+type User = (typeof tenants)[0] | typeof landlord;
 
 export default function ComplaintsPage() {
   const [complaints, setComplaints] =
     useState<Complaint[]>(initialComplaints);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingComplaint, setEditingComplaint] = useState<Complaint | null>(
+    null
+  );
+  const [complaintToDelete, setComplaintToDelete] = useState<Complaint | null>(null);
 
-  const handleSaveComplaint = (newComplaintData: Omit<Complaint, 'id'>) => {
-    const newComplaint = {
-      ...newComplaintData,
-      id: `c${complaints.length + 1}`,
-    };
-    setComplaints((prev) => [newComplaint, ...prev]);
+  const handleSaveComplaint = (
+    complaintData: Omit<Complaint, 'id'>,
+    id?: string
+  ) => {
+    if (id) {
+      setComplaints((prev) =>
+        prev.map((c) =>
+          c.id === id
+            ? { ...c, ...complaintData, id: c.id, updatedAt: new Date().toISOString() }
+            : c
+        )
+      );
+    } else {
+      const newComplaint = {
+        ...complaintData,
+        id: `c${complaints.length + 1}`,
+      };
+      setComplaints((prev) => [newComplaint, ...prev]);
+    }
   };
 
-  const updateComplaintStatus = (complaintId: string, status: Complaint['status']) => {
-    setComplaints(complaints.map(c => c.id === complaintId ? {...c, status} : c));
+  const handleDeleteComplaint = (id: string) => {
+    setComplaints((prev) => prev.filter((c) => c.id !== id));
+    setComplaintToDelete(null);
   }
+
+  const openAddDialog = () => {
+    setEditingComplaint(null);
+    setIsDialogOpen(true);
+  };
+
+  const openEditDialog = (complaint: Complaint) => {
+    setEditingComplaint(complaint);
+    setIsDialogOpen(true);
+  };
+
+  const updateComplaintStatus = (
+    complaintId: string,
+    status: Complaint['status']
+  ) => {
+    setComplaints(
+      complaints.map((c) => (c.id === complaintId ? { ...c, status } : c))
+    );
+  };
 
   const pendingComplaints = complaints.filter(
     (req) => req.status === 'pending'
@@ -65,25 +121,49 @@ export default function ComplaintsPage() {
         <CardHeader>
           <div className="flex justify-between items-start">
             <div>
-                <CardTitle>{complaint.title}</CardTitle>
-                <CardDescription>
-                    Reported by {submitter?.name || 'N/A'} for property{' '}
-                    {property?.address || 'N/A'} on{' '}
-                    {new Date(complaint.createdAt).toLocaleDateString()}
-                </CardDescription>
+              <CardTitle>{complaint.title}</CardTitle>
+              <CardDescription>
+                Reported by {submitter?.name || 'N/A'} for property{' '}
+                {property?.address || 'N/A'} on{' '}
+                {new Date(complaint.createdAt).toLocaleDateString()}
+              </CardDescription>
             </div>
-            <Badge
+            <div className='flex items-center gap-2'>
+              <Badge
                 variant={
-                    complaint.status === 'resolved'
+                  complaint.status === 'resolved'
                     ? 'default'
                     : complaint.status === 'pending'
                     ? 'destructive'
                     : 'secondary'
                 }
-                className={complaint.status === 'resolved' ? 'bg-green-700/20 text-green-400 border-green-700/30' : ''}
-            >
+                className={
+                  complaint.status === 'resolved'
+                    ? 'bg-green-700/20 text-green-400 border-green-700/30'
+                    : ''
+                }
+              >
                 {complaint.status}
-            </Badge>
+              </Badge>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button aria-haspopup="true" size="icon" variant="ghost">
+                    <MoreHorizontal className="h-4 w-4" />
+                    <span className="sr-only">Toggle menu</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                  <DropdownMenuItem onSelect={() => openEditDialog(complaint)}>
+                    Edit
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => setComplaintToDelete(complaint)} className="text-destructive">
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -93,12 +173,20 @@ export default function ComplaintsPage() {
         </CardContent>
         <CardFooter className="gap-2">
           {complaint.status === 'pending' && (
-            <Button onClick={() => updateComplaintStatus(complaint.id, 'in-progress')}>Mark as In Progress</Button>
+            <Button
+              onClick={() => updateComplaintStatus(complaint.id, 'in-progress')}
+            >
+              Mark as In Progress
+            </Button>
           )}
           {complaint.status === 'in-progress' && (
-            <Button onClick={() => updateComplaintStatus(complaint.id, 'resolved')}>Mark as Resolved</Button>
+            <Button
+              onClick={() => updateComplaintStatus(complaint.id, 'resolved')}
+            >
+              Mark as Resolved
+            </Button>
           )}
-          <Button variant="outline">View Details</Button>
+          <Button variant="outline" onClick={() => openEditDialog(complaint)}>View Details</Button>
         </CardFooter>
       </Card>
     );
@@ -110,8 +198,13 @@ export default function ComplaintsPage() {
         title="Complaints"
         description="Track and manage all complaints."
       >
-        <AddEditComplaintDialog onSave={handleSaveComplaint}>
-          <Button>
+        <AddEditComplaintDialog
+          isOpen={isDialogOpen}
+          setIsOpen={setIsDialogOpen}
+          onSave={handleSaveComplaint}
+          complaint={editingComplaint}
+        >
+          <Button onClick={openAddDialog}>
             <PlusCircle className="mr-2 h-4 w-4" />
             New Complaint
           </Button>
@@ -157,6 +250,25 @@ export default function ComplaintsPage() {
           </div>
         </TabsContent>
       </Tabs>
+      <AlertDialog open={!!complaintToDelete} onOpenChange={() => setComplaintToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete this complaint.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => complaintToDelete && handleDeleteComplaint(complaintToDelete.id)}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
