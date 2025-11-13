@@ -8,6 +8,7 @@ import {
   Landmark,
   LayoutDashboard,
   MessageSquare,
+  PanelLeft,
   Settings,
   ShieldAlert,
   Users,
@@ -22,6 +23,7 @@ import {
   SidebarMenuItem,
   SidebarFooter,
   SidebarContent,
+  SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { landlord } from '@/lib/data';
@@ -47,6 +49,7 @@ export function AppSidebar() {
           <Landmark className="size-7 text-primary" />
           <span className="text-lg font-semibold font-headline">RentEase</span>
         </div>
+        <SidebarTrigger className="hidden md:flex" />
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
