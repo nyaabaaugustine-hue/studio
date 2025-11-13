@@ -272,11 +272,11 @@ export default function AdminPage() {
               Manage application data and backups.
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <CardFooter className="gap-4">
              <Button variant="outline">Export All Data</Button>
              <Button variant="outline">Import Data</Button>
              <Button variant="destructive">Delete All Data</Button>
-          </CardContent>
+          </CardFooter>
         </Card>
       </div>
 
