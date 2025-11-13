@@ -1,206 +1,49 @@
-/**
- * @file Firestore Security Rules for RentEase Platform
- * @core_philosophy This ruleset enforces a strict user-ownership model for landlords and tenants,
- * with nested data structures reflecting relationships between properties, tenants, and payments.
- * Authorization is primarily path-based, leveraging the Firestore document hierarchy.
- *
- * @data_structure
- * - /landlords/{landlordId}: Stores landlord profiles, accessible only by the landlord.
- * - /tenants/{tenantId}: Stores tenant profiles, accessible only by the tenant.
- * - /landlords/{landlordId}/properties/{propertyId}: Stores property listings, accessible only by the landlord.
- * - /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}: Represents tenant-property assignments, accessible only by the landlord.
- * - /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/payments/{paymentId}: Stores payment data, accessible only by the landlord.
- * - /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/maintenanceRequests/{maintenanceRequestId}: Stores maintenance requests, accessible only by the landlord.
- * - /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/messages/{messageId}: Stores messages between landlords and tenants related to a specific property, accessible only by the landlord.
- *
- * @key_security_decisions
- * - User listing is disallowed.
- * - Data validation is relaxed to allow for rapid prototyping and flexible data shapes. Only
- *   authorization-critical fields are validated.
- * - Default security posture is strict: If a relationship or access pattern is ambiguous, access is denied.
- *
- * @denormalization_for_authorization
- * - The `landlordId` is embedded in the paths of properties and related subcollections to avoid the need for
- *   `get()` calls to verify ownership.
- * - The `tenantPropertyId` links payments, maintenance requests and messages to the assignment, again reinforcing authorization independence.
- */
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Helper Functions
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
 
-    /**
-     * @description Manages access to landlord profiles. Landlords can only access their own profiles.
-     * @path /landlords/{landlordId}
-     * @allow (create) User with UID 'landlord_abc' can create a profile if landlordId == 'landlord_abc'.
-     * @allow (get, update, delete) Authenticated user with UID 'landlord_abc' can access their profile if landlordId == 'landlord_abc'.
-     * @deny (create) User with UID 'landlord_xyz' cannot create a profile for landlordId == 'landlord_abc'.
-     * @deny (get, update, delete) Authenticated user with UID 'landlord_xyz' cannot access the profile of landlordId == 'landlord_abc'.
-     * @principle Enforces document ownership for reads and writes.
-     */
+    // Users can read their own profile.
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      // Public user creation for this example. In production, this would be more restricted.
+      allow create: if request.auth != null;
+    }
+
     match /landlords/{landlordId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-          return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(landlordId);
-      allow list: if false;
-      allow create: if isOwner(landlordId) && request.resource.data.id == landlordId;
-      allow update: if isExistingOwner(landlordId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(landlordId);
+      allow read, write: if isOwner(landlordId);
     }
 
-    /**
-     * @description Manages access to tenant profiles. Tenants can only access their own profiles.
-     * @path /tenants/{tenantId}
-     * @allow (create) User with UID 'tenant_abc' can create a profile if tenantId == 'tenant_abc'.
-     * @allow (get, update, delete) Authenticated user with UID 'tenant_abc' can access their profile if tenantId == 'tenant_abc'.
-     * @deny (create) User with UID 'tenant_xyz' cannot create a profile for tenantId == 'tenant_abc'.
-     * @deny (get, update, delete) Authenticated user with UID 'tenant_xyz' cannot access the profile of tenantId == 'tenant_abc'.
-     * @principle Enforces document ownership for reads and writes.
-     */
     match /tenants/{tenantId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-          return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(tenantId);
-      allow list: if false;
-      allow create: if isOwner(tenantId) && request.resource.data.id == tenantId;
-      allow update: if isExistingOwner(tenantId) && request.resource.data.id == resource.data.id;
-      allow delete: if isExistingOwner(tenantId);
+      allow read, write: if isOwner(tenantId);
     }
 
-    /**
-     * @description Manages access to property listings. Landlords can only access properties they own.
-     * @path /landlords/{landlordId}/properties/{propertyId}
-     * @allow (create) Authenticated user with UID 'landlord_abc' can create a property under their ID.
-     * @allow (get, update, delete) Authenticated user with UID 'landlord_abc' can access/modify a property under their ID.
-     * @deny (create) Authenticated user with UID 'landlord_xyz' cannot create a property under landlordId == 'landlord_abc'.
-     * @deny (get, update, delete) Authenticated user with UID 'landlord_xyz' cannot access/modify a property under landlordId == 'landlord_abc'.
-     * @principle Enforces document ownership via path and `landlordId` consistency.
-     */
     match /landlords/{landlordId}/properties/{propertyId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
+      allow read, write: if isOwner(landlordId);
 
-      function isExistingOwner(userId) {
-          return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(landlordId);
-      allow list: if isOwner(landlordId);
-      allow create: if isOwner(landlordId) && request.resource.data.landlordId == landlordId;
-      allow update: if isExistingOwner(landlordId) && request.resource.data.landlordId == resource.data.landlordId;
-      allow delete: if isExistingOwner(landlordId);
+      // Tenant can read the property they are assigned to.
+      allow get: if get(/databases/$(database)/documents/tenants/$(request.auth.uid)).data.propertyId == propertyId;
     }
 
-    /**
-     * @description Manages access to tenant-property assignments. Only the landlord can manage these assignments.
-     * @path /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}
-     * @allow (create) Authenticated user with UID 'landlord_abc' can create a tenant-property assignment under their property.
-     * @allow (get, update, delete) Authenticated user with UID 'landlord_abc' can access/modify a tenant-property assignment under their property.
-     * @deny (create) Authenticated user with UID 'landlord_xyz' cannot create a tenant-property assignment under landlordId == 'landlord_abc'.
-     * @deny (get, update, delete) Authenticated user with UID 'landlord_xyz' cannot access/modify a tenant-property assignment under landlordId == 'landlord_abc'.
-     * @principle Enforces landlord ownership via path.
-     */
     match /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-          return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(landlordId);
-      allow list: if isOwner(landlordId);
-      allow create: if isOwner(landlordId);
-      allow update: if isExistingOwner(landlordId);
-      allow delete: if isExistingOwner(landlordId);
+      allow read, write: if isOwner(landlordId);
     }
 
-    /**
-     * @description Manages access to payment data. Only the landlord can access payment information for their properties.
-     * @path /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/payments/{paymentId}
-     * @allow (create) Authenticated user with UID 'landlord_abc' can create a payment record under their tenant-property assignment.
-     * @allow (get, update, delete) Authenticated user with UID 'landlord_abc' can access/modify a payment record under their tenant-property assignment.
-     * @deny (create) Authenticated user with UID 'landlord_xyz' cannot create a payment record under landlordId == 'landlord_abc'.
-     * @deny (get, update, delete) Authenticated user with UID 'landlord_xyz' cannot access/modify a payment record under landlordId == 'landlord_abc'.
-     * @principle Enforces landlord ownership via path.
-     */
     match /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/payments/{paymentId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-          return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(landlordId);
-      allow list: if isOwner(landlordId);
-      allow create: if isOwner(landlordId);
-      allow update: if isExistingOwner(landlordId);
-      allow delete: if isExistingOwner(landlordId);
+      allow read, write: if isOwner(landlordId);
+      allow list, get: if get(/databases/$(database)/documents/tenants/$(request.auth.uid)).data.landlordId == landlordId;
     }
 
-    /**
-     * @description Manages access to maintenance requests. Only the landlord can manage maintenance requests for their properties.
-     * @path /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/maintenanceRequests/{maintenanceRequestId}
-     * @allow (create) Authenticated user with UID 'landlord_abc' can create a maintenance request under their tenant-property assignment.
-     * @allow (get, update, delete) Authenticated user with UID 'landlord_abc' can access/modify a maintenance request under their tenant-property assignment.
-     * @deny (create) Authenticated user with UID 'landlord_xyz' cannot create a maintenance request under landlordId == 'landlord_abc'.
-     * @deny (get, update, delete) Authenticated user with UID 'landlord_xyz' cannot access/modify a maintenance request under landlordId == 'landlord_abc'.
-     * @principle Enforces landlord ownership via path.
-     */
     match /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/maintenanceRequests/{maintenanceRequestId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-          return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(landlordId);
-      allow list: if isOwner(landlordId);
-      allow create: if isOwner(landlordId);
-      allow update: if isExistingOwner(landlordId);
-      allow delete: if isExistingOwner(landlordId);
+      allow read, write: if isOwner(landlordId) || get(/databases/$(database)/documents/tenants/$(request.auth.uid)).data.landlordId == landlordId;
     }
 
-    /**
-     * @description Manages access to messages between landlords and tenants. Only the landlord can access messages for their properties.
-     * @path /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/messages/{messageId}
-     * @allow (create) Authenticated user with UID 'landlord_abc' can create a message under their tenant-property assignment.
-     * @allow (get, update, delete) Authenticated user with UID 'landlord_abc' can access/modify a message under their tenant-property assignment.
-     * @deny (create) Authenticated user with UID 'landlord_xyz' cannot create a message under landlordId == 'landlord_abc'.
-     * @deny (get, update, delete) Authenticated user with UID 'landlord_xyz' cannot access/modify a message under landlordId == 'landlord_abc'.
-     * @principle Enforces landlord ownership via path.
-     */
     match /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/messages/{messageId} {
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
-      function isExistingOwner(userId) {
-          return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(landlordId);
-      allow list: if isOwner(landlordId);
-      allow create: if isOwner(landlordId);
-      allow update: if isExistingOwner(landlordId);
-      allow delete: if isExistingOwner(landlordId);
+      allow read, write: if isOwner(landlordId) || get(/databases/$(database)/documents/tenants/$(request.auth.uid)).data.landlordId == landlordId;
     }
   }
 }

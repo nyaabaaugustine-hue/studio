@@ -1,5 +1,20 @@
+
 {
   "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "type": "object",
+      "description": "Extends Firebase Auth user with role and profile data.",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["Admin", "Landlord", "Tenant"] },
+        "avatarUrl": { "type": "string", "format": "uri" },
+        "propertyId": { "type": "string", "description": "Reference to Property (for Tenants)"},
+        "landlordId": { "type": "string", "description": "Reference to Landlord (for Tenants)"}
+      },
+      "required": ["email", "name", "role"]
+    },
     "Landlord": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Landlord",
@@ -265,6 +280,22 @@
   },
   "firestore": {
     "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profiles with roles.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user (matches Auth UID)."
+            }
+          ]
+        }
+      },
       {
         "path": "/landlords/{landlordId}",
         "definition": {

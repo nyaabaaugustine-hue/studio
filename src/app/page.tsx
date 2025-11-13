@@ -22,7 +22,7 @@ import { useAuth } from '@/hooks/use-auth';
 export default function LoginPage() {
   const router = useRouter();
   const { login, user } = useAuth();
-  const [username, setUsername] = useState('admin');
+  const [email, setEmail] = useState('admin@rentease.com');
   const [password, setPassword] = useState('password');
   const [error, setError] = useState<string | null>(null);
 
@@ -32,14 +32,14 @@ export default function LoginPage() {
     }
   }, [user, router]);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    const success = login(username, password);
+    const success = await login(email, password);
     if (success) {
       router.push('/dashboard');
     } else {
-      setError('Invalid username or password. Please try again.');
+      setError('Invalid email or password. Please try again.');
     }
   };
 
@@ -54,9 +54,9 @@ export default function LoginPage() {
             Welcome to RentEase
           </CardTitle>
           <CardDescription className="text-center">
-            Enter your username and password to login.
+            Enter your email and password to login.
             <br />
-            (e.g., admin, landlord_a, john_doe)
+            (e.g., admin@rentease.com)
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -71,17 +71,17 @@ export default function LoginPage() {
                 </Alert>
              )}
             <div className="grid gap-2">
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="email">Email</Label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  id="username"
-                  type="text"
-                  placeholder="username"
+                  id="email"
+                  type="email"
+                  placeholder="email@example.com"
                   required
                   className="pl-10"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
             </div>

@@ -1,14 +1,17 @@
 
 "use client";
 
-import { User } from "@/lib/data";
 import React, { createContext, useContext, useState, ReactNode, useEffect } from "react";
-import { allUsers } from "@/lib/data";
 import { useRouter } from "next/navigation";
+import { useUser, useAuth as useFirebaseAuth } from "@/firebase/provider";
+import { User as FirebaseUser, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { doc, getDoc, getFirestore } from "firebase/firestore";
+import { User } from "@/lib/data";
 
 type AuthContextType = {
   user: User | null;
-  login: (username: string, password?: string) => boolean;
+  firebaseUser: FirebaseUser | null;
+  login: (email: string, password?: string) => Promise<boolean>;
   logout: () => void;
   loading: boolean;
 };
@@ -17,48 +20,50 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { user: firebaseUser, isUserLoading } = useUser();
+  const auth = useFirebaseAuth();
   const router = useRouter();
-  
+
   useEffect(() => {
-    // Check if user is logged in from localStorage
-    try {
-        const storedUser = localStorage.getItem("rent-ease-user");
-        if (storedUser) {
-          setUser(JSON.parse(storedUser));
+    if (!isUserLoading && firebaseUser) {
+      const db = getFirestore();
+      // The user's role and additional info are stored in a 'users' collection.
+      // This is a common pattern to extend Firebase Auth users with custom data.
+      // We assume a `users` collection exists where the document ID is the user's UID.
+      const userDocRef = doc(db, "users", firebaseUser.uid);
+      getDoc(userDocRef).then((docSnap) => {
+        if (docSnap.exists()) {
+          setUser({ id: docSnap.id, ...docSnap.data() } as User);
+        } else {
+          // Handle case where user exists in Auth but not in Firestore
+          console.error("No user profile found in Firestore for UID:", firebaseUser.uid);
+          setUser(null);
         }
-    } catch (error) {
-        console.error("Could not parse user from local storage", error);
-        localStorage.removeItem("rent-ease-user");
-    } finally {
-        setLoading(false);
+      });
+    } else if (!isUserLoading && !firebaseUser) {
+      setUser(null);
     }
-  }, []);
+  }, [firebaseUser, isUserLoading]);
 
-  const login = (username: string, password?: string): boolean => {
-    // In a real app, you'd verify password against a backend.
-    // Here, we just find the user by username for demo purposes.
-    const foundUser = allUsers.find(
-      (u) => u.username.toLowerCase() === username.toLowerCase()
-    );
-
-    if (foundUser) {
-      setUser(foundUser);
-      localStorage.setItem("rent-ease-user", JSON.stringify(foundUser));
+  const login = async (email: string, password?: string): Promise<boolean> => {
+    if (!password) return false;
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      // The useEffect above will handle fetching the user profile from Firestore
       return true;
+    } catch (error) {
+      console.error("Firebase login error:", error);
+      return false;
     }
-    
-    return false;
   };
 
   const logout = () => {
-    setUser(null);
-    localStorage.removeItem("rent-ease-user");
+    signOut(auth);
     router.push('/');
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, firebaseUser, login, logout, loading: isUserLoading }}>
       {children}
     </AuthContext.Provider>
   );
