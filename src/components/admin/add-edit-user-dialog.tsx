@@ -105,7 +105,7 @@ export function AddEditUserDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{user ? "Edit User" : "Add New User"}</DialogTitle>
           <DialogDescription>
@@ -114,118 +114,122 @@ export function AddEditUserDialog({
               : "Fill in the details for the new user."}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 py-4">
-          <div className="space-y-1">
-            <Label htmlFor="image-upload" className="text-center block mb-1">
-              User Avatar
-            </Label>
-            <div className="flex items-center justify-center w-full">
-              <label
-                htmlFor="image-upload"
-                className="flex flex-col items-center justify-center w-16 h-16 border-2 border-dashed rounded-full cursor-pointer bg-muted/50 hover:bg-muted"
-              >
-                {avatarPreview ? (
-                  <div className="relative w-full h-full">
-                    <Image
-                      src={avatarPreview}
-                      alt="Avatar preview"
-                      fill
-                      className="object-cover rounded-full"
-                    />
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center">
-                    <UploadCloud className="w-6 h-6 text-muted-foreground" />
-                  </div>
-                )}
-                <Input
-                  id="image-upload"
-                  type="file"
-                  className="hidden"
-                  accept="image/*"
-                  onChange={handleImageChange}
-                />
-              </label>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="name">Full Name</Label>
-            <Input
-              id="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="John Doe"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="john.doe@example.com"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
-                <Input
-                id="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="johndoe"
-                />
-            </div>
-            <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={user ? "Set new password" : "••••••••"}
-                />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-              <Label htmlFor="role">Role</Label>
-              <Select
-                value={role}
-                onValueChange={(value) => setRole(value as "Tenant" | "Admin")}
-                disabled={!!user} // Disable role change on edit for simplicity
-              >
-                <SelectTrigger id="role">
-                  <SelectValue placeholder="Select a role" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Tenant">Tenant</SelectItem>
-                  <SelectItem value="Admin">Admin</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 py-4">
           
-          {role === 'Tenant' && (
-            <div className="space-y-2">
-              <Label htmlFor="property">Property</Label>
-              <Select value={propertyId} onValueChange={setPropertyId}>
-                <SelectTrigger id="property">
-                  <SelectValue placeholder="Select a property" />
-                </SelectTrigger>
-                <SelectContent>
-                  {properties.map((prop) => (
-                    <SelectItem key={prop.id} value={prop.id}>
-                      {prop.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          <div className="flex flex-col items-center md:items-start gap-4">
+             <div className="space-y-2">
+                <Label htmlFor="image-upload" className="text-center md:text-left block">
+                User Avatar
+                </Label>
+                <div className="flex items-center">
+                <label
+                    htmlFor="image-upload"
+                    className="flex flex-col items-center justify-center w-20 h-20 border-2 border-dashed rounded-full cursor-pointer bg-muted/50 hover:bg-muted"
+                >
+                    {avatarPreview ? (
+                    <div className="relative w-full h-full">
+                        <Image
+                        src={avatarPreview}
+                        alt="Avatar preview"
+                        fill
+                        className="object-cover rounded-full"
+                        />
+                    </div>
+                    ) : (
+                    <div className="flex flex-col items-center justify-center">
+                        <UploadCloud className="w-8 h-8 text-muted-foreground" />
+                    </div>
+                    )}
+                    <Input
+                    id="image-upload"
+                    type="file"
+                    className="hidden"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    />
+                </label>
+                </div>
             </div>
-          )}
+            <div className="w-full space-y-2">
+                <Label htmlFor="name">Full Name</Label>
+                <Input
+                id="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="John Doe"
+                />
+            </div>
+
+            <div className="w-full space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="john.doe@example.com"
+                />
+            </div>
+          </div>
+          
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="username">Username</Label>
+                    <Input
+                    id="username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="johndoe"
+                    />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="password">Password</Label>
+                    <Input
+                    id="password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={user ? "Set new password" : "••••••••"}
+                    />
+                </div>
+            </div>
+
+            <div className="space-y-2">
+                <Label htmlFor="role">Role</Label>
+                <Select
+                    value={role}
+                    onValueChange={(value) => setRole(value as "Tenant" | "Admin")}
+                    disabled={!!user} // Disable role change on edit for simplicity
+                >
+                    <SelectTrigger id="role">
+                    <SelectValue placeholder="Select a role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                    <SelectItem value="Tenant">Tenant</SelectItem>
+                    <SelectItem value="Admin">Admin</SelectItem>
+                    </SelectContent>
+                </Select>
+                </div>
+            
+            {role === 'Tenant' && (
+                <div className="space-y-2">
+                <Label htmlFor="property">Property</Label>
+                <Select value={propertyId} onValueChange={setPropertyId}>
+                    <SelectTrigger id="property">
+                    <SelectValue placeholder="Select a property" />
+                    </SelectTrigger>
+                    <SelectContent>
+                    {properties.map((prop) => (
+                        <SelectItem key={prop.id} value={prop.id}>
+                        {prop.name}
+                        </SelectItem>
+                    ))}
+                    </SelectContent>
+                </Select>
+                </div>
+            )}
+          </div>
 
         </div>
         <DialogFooter>
