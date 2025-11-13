@@ -1,0 +1,431 @@
+{
+  "entities": {
+    "Landlord": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Landlord",
+      "type": "object",
+      "description": "Represents a landlord user in the RentEase platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Landlord entity."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The landlord's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The landlord's last name."
+        },
+        "email": {
+          "type": "string",
+          "description": "The landlord's email address.",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "description": "The landlord's phone number."
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email"
+      ]
+    },
+    "Tenant": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Tenant",
+      "type": "object",
+      "description": "Represents a tenant user in the RentEase platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Tenant entity."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The tenant's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The tenant's last name."
+        },
+        "email": {
+          "type": "string",
+          "description": "The tenant's email address.",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "description": "The tenant's phone number."
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email"
+      ]
+    },
+    "Property": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Property",
+      "type": "object",
+      "description": "Represents a rental property managed in the RentEase platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Property entity."
+        },
+        "landlordId": {
+          "type": "string",
+          "description": "Reference to Landlord. (Relationship: Landlord 1:N Property)"
+        },
+        "address": {
+          "type": "string",
+          "description": "The property's address."
+        },
+        "rentAmount": {
+          "type": "number",
+          "description": "The monthly rent amount for the property."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the property."
+        },
+        "imageUrls": {
+          "type": "array",
+          "description": "List of image URLs for the property",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "landlordId",
+        "address",
+        "rentAmount",
+        "description"
+      ]
+    },
+    "TenantProperty": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TenantProperty",
+      "type": "object",
+      "description": "Represents the assignment of a tenant to a property.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the TenantProperty entity."
+        },
+        "tenantId": {
+          "type": "string",
+          "description": "Reference to Tenant. (Relationship: Tenant 1:N TenantProperty)"
+        },
+        "propertyId": {
+          "type": "string",
+          "description": "Reference to Property. (Relationship: Property 1:N TenantProperty)"
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the tenant's occupancy (active, pending, vacated)."
+        }
+      },
+      "required": [
+        "id",
+        "tenantId",
+        "propertyId",
+        "status"
+      ]
+    },
+    "Payment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Payment",
+      "type": "object",
+      "description": "Represents a rent payment made by a tenant.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Payment entity."
+        },
+        "tenantPropertyId": {
+          "type": "string",
+          "description": "Reference to TenantProperty. (Relationship: TenantProperty 1:N Payment)"
+        },
+        "paymentDate": {
+          "type": "string",
+          "description": "The date the payment was made.",
+          "format": "date-time"
+        },
+        "amount": {
+          "type": "number",
+          "description": "The amount of the payment."
+        },
+        "method": {
+          "type": "string",
+          "description": "The method of payment (e.g., manual, credit card)."
+        }
+      },
+      "required": [
+        "id",
+        "tenantPropertyId",
+        "paymentDate",
+        "amount",
+        "method"
+      ]
+    },
+    "MaintenanceRequest": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MaintenanceRequest",
+      "type": "object",
+      "description": "Represents a maintenance request submitted by a tenant.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the MaintenanceRequest entity."
+        },
+        "tenantPropertyId": {
+          "type": "string",
+          "description": "Reference to TenantProperty. (Relationship: TenantProperty 1:N MaintenanceRequest)"
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the maintenance issue."
+        },
+        "imageUrls": {
+          "type": "array",
+          "description": "List of image URLs related to the maintenance request.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the maintenance request (e.g., open, resolved)."
+        }
+      },
+      "required": [
+        "id",
+        "tenantPropertyId",
+        "description",
+        "status"
+      ]
+    },
+    "Message": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Message",
+      "type": "object",
+      "description": "Represents a message exchanged between a landlord and a tenant.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Message entity."
+        },
+        "senderId": {
+          "type": "string",
+          "description": "Reference to the sender (Landlord or Tenant)."
+        },
+        "recipientId": {
+          "type": "string",
+          "description": "Reference to the recipient (Landlord or Tenant)."
+        },
+        "tenantPropertyId": {
+          "type": "string",
+          "description": "Reference to TenantProperty. (Relationship: TenantProperty 1:N Message)"
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The timestamp when the message was sent.",
+          "format": "date-time"
+        },
+        "content": {
+          "type": "string",
+          "description": "The content of the message."
+        }
+      },
+      "required": [
+        "id",
+        "senderId",
+        "recipientId",
+        "tenantPropertyId",
+        "timestamp",
+        "content"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/landlords/{landlordId}",
+        "definition": {
+          "entityName": "Landlord",
+          "schema": {
+            "$ref": "#/backend/entities/Landlord"
+          },
+          "description": "Stores landlord profiles.  Landlords have full access to their own documents.",
+          "params": [
+            {
+              "name": "landlordId",
+              "description": "The unique identifier for the landlord."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/tenants/{tenantId}",
+        "definition": {
+          "entityName": "Tenant",
+          "schema": {
+            "$ref": "#/backend/entities/Tenant"
+          },
+          "description": "Stores tenant profiles. Tenants have full access to their own documents.",
+          "params": [
+            {
+              "name": "tenantId",
+              "description": "The unique identifier for the tenant."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/landlords/{landlordId}/properties/{propertyId}",
+        "definition": {
+          "entityName": "Property",
+          "schema": {
+            "$ref": "#/backend/entities/Property"
+          },
+          "description": "Stores property listings managed by landlords.",
+          "params": [
+            {
+              "name": "landlordId",
+              "description": "The unique identifier for the landlord managing the property."
+            },
+            {
+              "name": "propertyId",
+              "description": "The unique identifier for the property."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}",
+        "definition": {
+          "entityName": "TenantProperty",
+          "schema": {
+            "$ref": "#/backend/entities/TenantProperty"
+          },
+          "description": "Represents the assignment of a tenant to a property. Includes denormalized tenantId and propertyId for authorization independence.",
+          "params": [
+            {
+              "name": "landlordId",
+              "description": "The unique identifier for the landlord of the property."
+            },
+            {
+              "name": "propertyId",
+              "description": "The unique identifier for the property."
+            },
+            {
+              "name": "tenantPropertyId",
+              "description": "The unique identifier for the tenant-property assignment."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/payments/{paymentId}",
+        "definition": {
+          "entityName": "Payment",
+          "schema": {
+            "$ref": "#/backend/entities/Payment"
+          },
+          "description": "Stores rent payments made by tenants. Nested under TenantProperty for access control.",
+          "params": [
+            {
+              "name": "landlordId",
+              "description": "The unique identifier for the landlord of the property."
+            },
+            {
+              "name": "propertyId",
+              "description": "The unique identifier for the property."
+            },
+            {
+              "name": "tenantPropertyId",
+              "description": "The unique identifier for the tenant-property assignment."
+            },
+            {
+              "name": "paymentId",
+              "description": "The unique identifier for the payment."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/maintenanceRequests/{maintenanceRequestId}",
+        "definition": {
+          "entityName": "MaintenanceRequest",
+          "schema": {
+            "$ref": "#/backend/entities/MaintenanceRequest"
+          },
+          "description": "Stores maintenance requests submitted by tenants. Nested under TenantProperty for access control. Includes denormalized tenantId and propertyId for authorization independence.",
+          "params": [
+            {
+              "name": "landlordId",
+              "description": "The unique identifier for the landlord of the property."
+            },
+            {
+              "name": "propertyId",
+              "description": "The unique identifier for the property."
+            },
+            {
+              "name": "tenantPropertyId",
+              "description": "The unique identifier for the tenant-property assignment."
+            },
+            {
+              "name": "maintenanceRequestId",
+              "description": "The unique identifier for the maintenance request."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/messages/{messageId}",
+        "definition": {
+          "entityName": "Message",
+          "schema": {
+            "$ref": "#/backend/entities/Message"
+          },
+          "description": "Stores messages exchanged between landlords and tenants. Nested under TenantProperty for access control.  Includes denormalized senderId and recipientId if needed to ensure Authorization Independence.",
+          "params": [
+            {
+              "name": "landlordId",
+              "description": "The unique identifier for the landlord of the property."
+            },
+            {
+              "name": "propertyId",
+              "description": "The unique identifier for the property."
+            },
+            {
+              "name": "tenantPropertyId",
+              "description": "The unique identifier for the tenant-property assignment."
+            },
+            {
+              "name": "messageId",
+              "description": "The unique identifier for the message."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to provide a secure, scalable, and easily maintainable data model for the RentEase application, adhering to the principles of Authorization Independence, Clarity of Intent, DBAC (Database-Based Access Control), and QAPs (Rules are not Filters).\n\n**Authorization Independence:**  Authorization is achieved by avoiding hierarchical authorization dependencies, which are prone to breaking atomic operations (transactions/batches). This means access to any document should not rely on retrieving data from its parent document.\n\n*   Landlords: `/landlords/{landlordId}` Tenant-owned data is nested under the landlord's ID. This leverages path-based rules for ownership. Landlords have full access to their own data.\n*   Tenants: `/tenants/{tenantId}` Tenant-owned data is nested under the tenants' ID. This leverages path-based rules for ownership. Tenants have full access to their own data.\n*   Properties: `/landlords/{landlordId}/properties/{propertyId}`  Properties are owned by landlords and nested under their ID, enabling simple ownership-based security rules. The `landlordId` is embedded within the path for authorization independence.\n*   TenantProperty (Assignment): `/landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}`.  This models the many-to-many relation, with the nested TenantProperty entity containing denormalized data from Tenant and Property if required for authorization. For instance, to ensure a tenant can only access a maintenance request related to their assigned property, the `tenantId` should be present in the TenantProperty document. This path also ensures that only the Landlord is authorized to create these documents.\n*   Payments: `/landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/payments/{paymentId}`. Payments made by tenants are nested under the corresponding `TenantProperty`. The `tenantPropertyId` links the payment to the assignment, again reinforcing authorization independence.\n*   MaintenanceRequest: `/landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/maintenanceRequests/{maintenanceRequestId}`.  Maintenance requests are nested under the tenant-property assignment. This enforces that only assigned tenants (via the `tenantPropertyId`) can create requests, and landlords can view them.\n*   Messages: `/landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/messages/{messageId}`. Messages between landlords and tenants are stored nested under the `TenantProperty`. This implies that only the participants associated via a tenant-property relationship can send or view messages related to that property. If landlord and tenant information needs to be available for security rules without a `get()` call, it can be denormalized into the Message document. The authorization fields in this document ensure that only the tenant and landlord associated to a `TenantProperty` can access the messages.\n\n**QAPs (Rules are not Filters):** The structure also directly supports QAPs, as list operations can be securely filtered based on path-based ownership and explicit role assignments without relying on filtering document data within rules, which is an anti-pattern.\n\n**DBAC (No Custom Claims):** Authorization relies solely on `request.auth.uid`.  The absence of custom claims simplifies security rules and prevents reliance on external authentication systems. Role-based access (if required) will be managed via dedicated role collections.\n\n**Structural Segregation (Homogeneous Security Posture):** The structure avoids mixing data with different access needs within the same collection. Each collection has a clearly defined access pattern that simplifies security rules.\n\n**Explicit State Modeling:** The inclusion of a single `status` field in entities like `TenantProperty` and `MaintenanceRequest` enables a finite state machine approach, making the application state explicit and predictable.\n\n**Radical Consistency:**  Consistent naming conventions are used throughout the structure. For example, all IDs follow a predictable pattern (`landlordId`, `tenantId`, `propertyId`, etc.), and the use of descriptive wildcards (e.g., `{landlordId}` instead of `{id}`) improves readability and reduces errors."
+  }
+}
