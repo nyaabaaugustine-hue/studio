@@ -42,7 +42,7 @@ import { Separator } from '@/components/ui/separator';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AddEditUserDialog } from '@/components/admin/add-edit-user-dialog';
 import {
   AlertDialog,
@@ -82,6 +82,20 @@ function AdminPageContent() {
     ...landlords,
     ...tenants,
   ];
+
+  useEffect(() => {
+    const storedAllUsers = localStorage.getItem("allUsers");
+    if (storedAllUsers) {
+      const users: User[] = JSON.parse(storedAllUsers);
+      setAdmin(users.find(u => u.role === 'Admin') as Admin || initialAdmin);
+      setLandlords(users.filter(u => u.role === 'Landlord') as Landlord[]);
+      setTenants(users.filter(u => u.role === 'Tenant') as Tenant[]);
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("allUsers", JSON.stringify(allUsers));
+  }, [allUsers]);
 
   const openAddDialog = () => {
     setEditingUser(null);
