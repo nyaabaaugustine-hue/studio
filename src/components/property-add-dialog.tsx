@@ -18,7 +18,7 @@ import Image from "next/image";
 import { useState, ChangeEvent, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { collection, query, where } from "firebase/firestore";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 
 
@@ -44,11 +44,10 @@ export function AddEditPropertyDialog({ property, onSave, isOpen, setIsOpen }: A
 
   const landlordsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return collection(firestore, 'users');
+    return query(collection(firestore, 'users'), where('role', '==', 'Landlord'));
   }, [firestore]);
   
-  const { data: allUsers } = useCollection<User>(landlordsQuery);
-  const landlords = allUsers?.filter(u => u.role === 'Landlord') as Landlord[] | undefined;
+  const { data: landlords } = useCollection<Landlord>(landlordsQuery);
 
 
   useEffect(() => {
