@@ -47,6 +47,17 @@ export type Message = {
     read: boolean;
 };
 
+export type Complaint = {
+  id: string;
+  submittedById: string; // tenantId or 'landlord'
+  propertyId: string;
+  title: string;
+  description: string;
+  status: 'pending' | 'in-progress' | 'resolved';
+  createdAt: string;
+  updatedAt: string;
+};
+
 export const properties: Property[] = [
   { id: 'p1', address: '123 Maple St, Springfield', rent: 1200, bedrooms: 2, bathrooms: 1, imageUrl: 'https://picsum.photos/seed/prop1/800/600', imageHint: "modern apartment", tenantId: 't1' },
   { id: 'p2', address: '456 Oak Ave, Shelbyville', rent: 1550, bedrooms: 3, bathrooms: 2, imageUrl: 'https://picsum.photos/seed/prop2/800/600', imageHint: "suburban house", tenantId: 't2' },
@@ -72,6 +83,12 @@ export const maintenanceRequests: MaintenanceRequest[] = [
   { id: 'm1', propertyId: 'p1', tenantId: 't1', issue: 'Leaky Faucet', description: 'The kitchen faucet has been dripping for two days.', dateReported: '2024-06-15', status: 'pending' },
   { id: 'm2', propertyId: 'p2', tenantId: 't2', issue: 'Broken AC', description: 'The air conditioning unit is not turning on.', dateReported: '2024-06-20', status: 'in-progress' },
   { id: 'm3', propertyId: 'p2', tenantId: 't2', issue: 'Window latch broken', description: 'The latch on the living room window is broken and it wont close properly.', dateReported: '2024-05-10', status: 'resolved' },
+];
+
+export const complaints: Complaint[] = [
+  { id: 'c1', submittedById: 't1', propertyId: 'p1', title: 'Noise Complaint', description: 'Loud parties from upstairs neighbor every weekend.', status: 'pending', createdAt: '2024-06-28T10:00:00Z', updatedAt: '2024-06-28T10:00:00Z' },
+  { id: 'c2', submittedById: 'landlord', propertyId: 'p2', title: 'Late Rent Payment', description: 'Rent for June has not been paid yet. Please submit payment as soon as possible.', status: 'in-progress', createdAt: '2024-06-10T11:30:00Z', updatedAt: '2024-06-12T14:00:00Z' },
+  { id: 'c3', submittedById: 't2', propertyId: 'p2', title: 'Leaking Roof', description: 'There is a water stain on the ceiling in the living room and it is dripping when it rains.', status: 'resolved', createdAt: '2024-05-01T15:00:00Z', updatedAt: '2024-05-05T18:00:00Z' },
 ];
 
 export const messages: Message[] = [

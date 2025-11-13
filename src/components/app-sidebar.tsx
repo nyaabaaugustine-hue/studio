@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   MessageSquare,
   Settings,
+  ShieldAlert,
   Users,
   Wrench,
 } from 'lucide-react';
@@ -31,6 +32,7 @@ const menuItems = [
   { href: '/tenants', label: 'Tenants', icon: Users },
   { href: '/payments', label: 'Payments', icon: CreditCard },
   { href: '/maintenance', label: 'Maintenance', icon: Wrench },
+  { href: '/complaints', label: 'Complaints', icon: ShieldAlert },
   { href: '/messaging', label: 'Messaging', icon: MessageSquare, badge: 2 },
   { href: '/notifications', label: 'Notifications', icon: Bell },
 ];
