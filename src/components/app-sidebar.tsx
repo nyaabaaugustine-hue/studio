@@ -1,3 +1,4 @@
+
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -7,6 +8,7 @@ import {
   CreditCard,
   Landmark,
   LayoutDashboard,
+  LogOut,
   MessageSquare,
   Settings,
   ShieldAlert,
@@ -24,6 +26,7 @@ import {
   SidebarFooter,
   SidebarContent,
   SidebarTrigger,
+  SidebarMenuAction,
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { landlord } from '@/lib/data';
@@ -85,7 +88,7 @@ export function AppSidebar() {
             </Link>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Profile">
+            <SidebarMenuButton tooltip="Profile" className="justify-start">
               <Avatar className="size-7">
                 <AvatarImage src={landlord.avatarUrl} alt={landlord.name} />
                 <AvatarFallback>{landlord.name.charAt(0)}</AvatarFallback>
@@ -95,6 +98,11 @@ export function AppSidebar() {
                 <span className="text-xs text-muted-foreground">{landlord.email}</span>
               </div>
             </SidebarMenuButton>
+              <Link href="/" className='absolute right-0 top-0 h-full flex items-center'>
+                <SidebarMenuAction tooltip="Logout" >
+                  <LogOut />
+                </SidebarMenuAction>
+              </Link>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
