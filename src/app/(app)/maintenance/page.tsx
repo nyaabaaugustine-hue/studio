@@ -1,3 +1,6 @@
+
+'use client';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -9,44 +12,64 @@ import {
 } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader } from '@/components/page-header';
-import { maintenanceRequests, properties, tenants } from '@/lib/data';
+import { maintenanceRequests as initialRequests, properties, tenants, type MaintenanceRequest } from '@/lib/data';
+import { Badge } from '@/components/ui/badge';
 
 export default function MaintenancePage() {
-  const pendingRequests = maintenanceRequests.filter(
+    const [requests, setRequests] = useState<MaintenanceRequest[]>(initialRequests);
+
+    const updateRequestStatus = (requestId: string, status: MaintenanceRequest['status']) => {
+        setRequests(requests.map(r => r.id === requestId ? {...r, status} : r));
+    }
+
+  const pendingRequests = requests.filter(
     (req) => req.status === 'pending'
   );
-  const inProgressRequests = maintenanceRequests.filter(
+  const inProgressRequests = requests.filter(
     (req) => req.status === 'in-progress'
   );
-  const resolvedRequests = maintenanceRequests.filter(
+  const resolvedRequests = requests.filter(
     (req) => req.status === 'resolved'
   );
 
-  const renderRequestCard = (request: typeof maintenanceRequests[0]) => {
+  const renderRequestCard = (request: MaintenanceRequest) => {
     const property = properties.find((p) => p.id === request.propertyId);
     const tenant = tenants.find((t) => t.id === request.tenantId);
     return (
       <Card key={request.id}>
         <CardHeader>
-          <CardTitle>{request.issue}</CardTitle>
-          <CardDescription>
-            Reported by {tenant?.name || 'N/A'} for property{' '}
-            {property?.address || 'N/A'} on{' '}
-            {new Date(request.dateReported).toLocaleDateString()}
-          </CardDescription>
+          <div className="flex justify-between items-start">
+            <div>
+              <CardTitle>{request.issue}</CardTitle>
+              <CardDescription>
+                Reported by {tenant?.name || 'N/A'} for property{' '}
+                {property?.address || 'N/A'} on{' '}
+                {new Date(request.dateReported).toLocaleDateString()}
+              </CardDescription>
+            </div>
+            <Badge
+                variant={
+                    request.status === 'resolved'
+                    ? 'default'
+                    : request.status === 'pending'
+                    ? 'destructive'
+                    : 'secondary'
+                }
+                className={request.status === 'resolved' ? 'bg-green-700/20 text-green-400 border-green-700/30' : ''}
+            >
+                {request.status}
+            </Badge>
+          </div>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">{request.description}</p>
         </CardContent>
         <CardFooter>
           {request.status === 'pending' && (
-            <Button>Mark as In Progress</Button>
+            <Button onClick={() => updateRequestStatus(request.id, 'in-progress')}>Mark as In Progress</Button>
           )}
           {request.status === 'in-progress' && (
-            <Button>Mark as Resolved</Button>
-          )}
-           {request.status === 'resolved' && (
-            <p className="text-sm text-green-400">Resolved</p>
+            <Button onClick={() => updateRequestStatus(request.id, 'resolved')}>Mark as Resolved</Button>
           )}
         </CardFooter>
       </Card>
