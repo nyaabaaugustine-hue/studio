@@ -58,11 +58,11 @@ export function AddEditUserDialog({
       setRole(user.role);
       setAvatarUrl(user.avatarUrl || "https://picsum.photos/seed/newuser/100/100");
       setAvatarPreview(user.avatarUrl || null);
-      if ('propertyId' in user) {
+      if ('propertyId' in user && user.propertyId) {
         setPropertyId(user.propertyId);
       }
-    } else if (!isOpen) {
-      // Reset form when dialog is closed
+    } else if (isOpen && !user) {
+      // Reset form for new user when dialog opens
       setName("");
       setEmail("");
       setUsername('');
