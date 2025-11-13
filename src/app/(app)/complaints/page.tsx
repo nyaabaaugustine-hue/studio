@@ -42,6 +42,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { ResolveComplaintDialog } from '@/components/complaints/resolve-complaint-dialog';
+import Link from 'next/link';
 
 type User = (typeof tenants)[0] | typeof landlord;
 
@@ -142,6 +143,7 @@ export default function ComplaintsPage() {
   const renderComplaintCard = (complaint: Complaint) => {
     const property = properties.find((p) => p.id === complaint.propertyId);
     const submitter = getUserById(complaint.submittedById);
+    const tenant = tenants.find(t => t.id === complaint.submittedById);
     return (
       <Card key={complaint.id}>
         <CardHeader>
@@ -149,8 +151,15 @@ export default function ComplaintsPage() {
             <div>
               <CardTitle>{complaint.title}</CardTitle>
               <CardDescription>
-                Reported by {submitter?.name || 'N/A'} for property{' '}
-                {property?.address || 'N/A'} on{' '}
+                Reported by{' '}
+                {tenant ? (
+                  <Link href={`/tenants/${tenant.id}`} className="font-medium hover:underline">
+                    {tenant.name}
+                  </Link>
+                ) : (
+                  submitter?.name || 'N/A'
+                )}{' '}
+                for property {property?.address || 'N/A'} on{' '}
                 {new Date(complaint.createdAt).toLocaleDateString()}
               </CardDescription>
             </div>

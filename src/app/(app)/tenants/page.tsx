@@ -2,6 +2,7 @@
 import Image from 'next/image';
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import { useState } from 'react';
+import Link from 'next/link';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -138,7 +139,11 @@ export default function TenantsPage() {
                         data-ai-hint={tenant.avatarHint}
                       />
                     </TableCell>
-                    <TableCell className="font-medium">{tenant.name}</TableCell>
+                    <TableCell className="font-medium">
+                      <Link href={`/tenants/${tenant.id}`} className="hover:underline">
+                        {tenant.name}
+                      </Link>
+                    </TableCell>
                     <TableCell>
                       <div className="font-medium">{property?.name}</div>
                       <div className="hidden text-sm text-muted-foreground md:inline">
@@ -181,7 +186,9 @@ export default function TenantsPage() {
                           >
                             Edit
                           </DropdownMenuItem>
-                          <DropdownMenuItem>View Details</DropdownMenuItem>
+                          <DropdownMenuItem asChild>
+                             <Link href={`/tenants/${tenant.id}`}>View Details</Link>
+                          </DropdownMenuItem>
                           <DropdownMenuItem
                             onSelect={() => setTenantToDelete(tenant)}
                             className="text-destructive"

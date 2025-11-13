@@ -41,6 +41,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { AddEditMaintenanceDialog } from '@/components/maintenance/add-edit-maintenance-dialog';
 import { ResolveMaintenanceDialog } from '@/components/maintenance/resolve-maintenance-dialog';
+import Link from 'next/link';
 
 export default function MaintenancePage() {
   const [requests, setRequests] =
@@ -57,7 +58,7 @@ export default function MaintenancePage() {
   const handleSaveRequest = (
     requestData: Omit<
       MaintenanceRequest,
-      'id' | 'dateReported' | 'status' | 'updatedAt'
+      'id' | 'dateReported' | 'status' | 'updatedAt' | 'resolution'
     >,
     id?: string
   ) => {
@@ -138,8 +139,18 @@ export default function MaintenancePage() {
             <div>
               <CardTitle>{request.issue}</CardTitle>
               <CardDescription>
-                Reported by {tenant?.name || 'N/A'} for property{' '}
-                {property?.address || 'N/A'} on{' '}
+                Reported by{' '}
+                {tenant ? (
+                  <Link
+                    href={`/tenants/${tenant.id}`}
+                    className="font-medium hover:underline"
+                  >
+                    {tenant.name}
+                  </Link>
+                ) : (
+                  'N/A'
+                )}{' '}
+                for property {property?.address || 'N/A'} on{' '}
                 {new Date(request.dateReported).toLocaleDateString()}
               </CardDescription>
             </div>

@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/button';
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import { useState } from 'react';
 import { AddPaymentDialog } from '@/components/payments/add-payment-dialog';
+import Link from 'next/link';
 
 export default function PaymentsPage() {
   const [payments, setPayments] = useState<Payment[]>(initialPayments);
@@ -92,7 +93,13 @@ export default function PaymentsPage() {
                 return (
                   <TableRow key={payment.id}>
                     <TableCell className="font-medium">
-                      {tenant?.name || 'N/A'}
+                      {tenant ? (
+                        <Link href={`/tenants/${tenant.id}`} className="hover:underline">
+                          {tenant.name}
+                        </Link>
+                      ) : (
+                        'N/A'
+                      )}
                     </TableCell>
                     <TableCell>${payment.amount.toFixed(2)}</TableCell>
                     <TableCell className="hidden md:table-cell">
