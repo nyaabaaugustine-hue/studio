@@ -26,8 +26,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import { useState } from 'react';
+import { AddPaymentDialog } from '@/components/payments/add-payment-dialog';
 
 export default function PaymentsPage() {
   const [payments, setPayments] = useState<Payment[]>(initialPayments);
@@ -41,13 +42,28 @@ export default function PaymentsPage() {
       )
     );
   };
+  
+  const handleSavePayment = (newPaymentData: Omit<Payment, 'id'>) => {
+    const newPayment = {
+      ...newPaymentData,
+      id: `pay${payments.length + 1}`,
+    };
+    setPayments((prev) => [newPayment, ...prev].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+  };
 
   return (
     <>
       <PageHeader
         title="Payments"
         description="Track all rent payments from your tenants."
-      />
+      >
+        <AddPaymentDialog onSave={handleSavePayment}>
+          <Button>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Payment
+          </Button>
+        </AddPaymentDialog>
+      </PageHeader>
       <Card>
         <CardHeader>
           <CardTitle>Payment History</CardTitle>
