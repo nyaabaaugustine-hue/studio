@@ -72,7 +72,10 @@ export function ReminderForm() {
               <Label htmlFor="tenant">Tenant</Label>
               <Select
                 name="tenantName"
-                onValueChange={setSelectedTenantId}
+                onValueChange={(value) => {
+                  const tenant = tenants.find(t => t.name === value);
+                  setSelectedTenantId(tenant?.id || '');
+                }}
                 required
               >
                 <SelectTrigger id="tenant">
