@@ -116,13 +116,13 @@ export function AddEditUserDialog({
         </DialogHeader>
         <div className="grid gap-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="image-upload" className="text-right mb-2">
+            <Label htmlFor="image-upload" className="text-center block mb-2">
               User Avatar
             </Label>
             <div className="flex items-center justify-center w-full">
               <label
                 htmlFor="image-upload"
-                className="flex flex-col items-center justify-center w-24 h-24 border-2 border-dashed rounded-full cursor-pointer bg-muted/50 hover:bg-muted"
+                className="flex flex-col items-center justify-center w-20 h-20 border-2 border-dashed rounded-full cursor-pointer bg-muted/50 hover:bg-muted"
               >
                 {avatarPreview ? (
                   <div className="relative w-full h-full">
@@ -134,7 +134,7 @@ export function AddEditUserDialog({
                     />
                   </div>
                 ) : (
-                  <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                  <div className="flex flex-col items-center justify-center">
                     <UploadCloud className="w-8 h-8 text-muted-foreground" />
                   </div>
                 )}
