@@ -105,7 +105,7 @@ export function AddEditUserDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{user ? "Edit User" : "Add New User"}</DialogTitle>
           <DialogDescription>
@@ -115,14 +115,14 @@ export function AddEditUserDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="image-upload" className="text-center block mb-2">
+          <div className="space-y-1">
+            <Label htmlFor="image-upload" className="text-center block mb-1">
               User Avatar
             </Label>
             <div className="flex items-center justify-center w-full">
               <label
                 htmlFor="image-upload"
-                className="flex flex-col items-center justify-center w-20 h-20 border-2 border-dashed rounded-full cursor-pointer bg-muted/50 hover:bg-muted"
+                className="flex flex-col items-center justify-center w-16 h-16 border-2 border-dashed rounded-full cursor-pointer bg-muted/50 hover:bg-muted"
               >
                 {avatarPreview ? (
                   <div className="relative w-full h-full">
@@ -135,7 +135,7 @@ export function AddEditUserDialog({
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center">
-                    <UploadCloud className="w-8 h-8 text-muted-foreground" />
+                    <UploadCloud className="w-6 h-6 text-muted-foreground" />
                   </div>
                 )}
                 <Input
