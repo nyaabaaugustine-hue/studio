@@ -7,7 +7,9 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
     function isAdmin() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+      // Ensure user document exists and has the 'Admin' role.
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
     }
 
     // Users can read their own profile.
@@ -18,7 +20,8 @@ service cloud.firestore {
     }
 
     match /landlords/{landlordId} {
-      allow read, write: if isOwner(landlordId);
+      allow read, write: if isOwner(landlordId) || isAdmin();
+      allow list: if isAdmin();
     }
 
     match /tenants/{tenantId} {
@@ -29,28 +32,37 @@ service cloud.firestore {
       allow list: if isAdmin();
     }
 
+    // Rule for landlords to manage their own properties directly.
     match /landlords/{landlordId}/properties/{propertyId} {
-      allow read, write: if isOwner(landlordId);
+      allow read, write: if isOwner(landlordId) || isAdmin();
 
       // Tenant can read the property they are assigned to.
       allow get: if get(/databases/$(database)/documents/tenants/$(request.auth.uid)).data.propertyId == propertyId;
     }
+    
+    // Rule for Admins to be able to query the 'properties' collection group across all landlords.
+    match /{path=**}/properties/{propertyId} {
+      allow list, get: if isAdmin();
+    }
 
     match /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId} {
-      allow read, write: if isOwner(landlordId);
+      allow read, write: if isOwner(landlordId) || isAdmin();
+      allow list, get: if isAdmin();
     }
 
     match /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/payments/{paymentId} {
-      allow read, write: if isOwner(landlordId);
-      allow list, get: if get(/databases/$(database)/documents/tenants/$(request.auth.uid)).data.landlordId == landlordId;
+      allow read, write: if isOwner(landlordId) || isAdmin();
+      allow list, get: if get(/databases/$(database)/documents/tenants/$(request.auth.uid)).data.landlordId == landlordId || isAdmin();
     }
 
     match /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/maintenanceRequests/{maintenanceRequestId} {
-      allow read, write: if isOwner(landlordId) || get(/databases/$(database)/documents/tenants/$(request.auth.uid)).data.landlordId == landlordId;
+      allow read, write: if isOwner(landlordId) || get(/databases/$(database)/documents/tenants/$(request.auth.uid)).data.landlordId == landlordId || isAdmin();
+      allow list, get: if isAdmin();
     }
 
     match /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/messages/{messageId} {
-      allow read, write: if isOwner(landlordId) || get(/databases/$(database)/documents/tenants/$(request.auth.uid)).data.landlordId == landlordId;
+      allow read, write: if isOwner(landlordId) || get(/databases/$(database)/documents/tenants/$(request.auth.uid)).data.landlordId == landlordId || isAdmin();
+      allow list, get: if isAdmin();
     }
   }
 }
