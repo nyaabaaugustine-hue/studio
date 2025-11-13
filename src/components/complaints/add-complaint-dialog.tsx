@@ -9,7 +9,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,15 +26,13 @@ import { useState, useEffect } from 'react';
 
 type AddEditComplaintDialogProps = {
   complaint?: Complaint | null;
-  children: React.ReactNode;
-  onSave: (complaint: Omit<Complaint, 'id'>, id?: string) => void;
+  onSave: (complaint: Omit<Complaint, 'id' | 'createdAt' | 'updatedAt' | 'status'>, id?: string) => void;
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
 };
 
 export function AddEditComplaintDialog({
   complaint,
-  children,
   onSave,
   isOpen,
   setIsOpen,
@@ -51,8 +48,8 @@ export function AddEditComplaintDialog({
       setDescription(complaint.description);
       setPropertyId(complaint.propertyId);
       setSubmittedById(complaint.submittedById);
-    } else if (!isOpen) {
-      // Reset form when dialog is closed
+    } else if (!complaint) {
+      // Reset form for new complaint
       setTitle('');
       setDescription('');
       setPropertyId('');
@@ -73,18 +70,25 @@ export function AddEditComplaintDialog({
         description,
         propertyId,
         submittedById,
-        status: complaint?.status || 'pending',
-        createdAt: complaint?.createdAt || new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
       },
       complaint?.id
     );
     setIsOpen(false);
   };
+  
+  const handleOpenChange = (open: boolean) => {
+    setIsOpen(open);
+    if (!open) {
+      // Reset form when dialog is closed by any means
+      setTitle('');
+      setDescription('');
+      setPropertyId('');
+      setSubmittedById('');
+    }
+  }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>
@@ -157,7 +161,7 @@ export function AddEditComplaintDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setIsOpen(false)}>
+          <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
           <Button onClick={handleSave}>Save Complaint</Button>

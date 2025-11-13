@@ -54,21 +54,24 @@ export default function ComplaintsPage() {
   const [complaintToDelete, setComplaintToDelete] = useState<Complaint | null>(null);
 
   const handleSaveComplaint = (
-    complaintData: Omit<Complaint, 'id'>,
+    complaintData: Omit<Complaint, 'id' | 'createdAt' | 'updatedAt' | 'status'>,
     id?: string
   ) => {
     if (id) {
       setComplaints((prev) =>
         prev.map((c) =>
           c.id === id
-            ? { ...c, ...complaintData, id: c.id, updatedAt: new Date().toISOString() }
+            ? { ...c, ...complaintData, updatedAt: new Date().toISOString() }
             : c
         )
       );
     } else {
-      const newComplaint = {
+      const newComplaint: Complaint = {
         ...complaintData,
         id: `c${complaints.length + 1}`,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        status: 'pending',
       };
       setComplaints((prev) => [newComplaint, ...prev]);
     }
@@ -94,7 +97,7 @@ export default function ComplaintsPage() {
     status: Complaint['status']
   ) => {
     setComplaints(
-      complaints.map((c) => (c.id === complaintId ? { ...c, status } : c))
+      complaints.map((c) => (c.id === complaintId ? { ...c, status, updatedAt: new Date().toISOString() } : c))
     );
   };
 
@@ -198,18 +201,17 @@ export default function ComplaintsPage() {
         title="Complaints"
         description="Track and manage all complaints."
       >
-        <AddEditComplaintDialog
-          isOpen={isDialogOpen}
-          setIsOpen={setIsDialogOpen}
-          onSave={handleSaveComplaint}
-          complaint={editingComplaint}
-        >
-          <Button onClick={openAddDialog}>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            New Complaint
-          </Button>
-        </AddEditComplaintDialog>
+        <Button onClick={openAddDialog}>
+          <PlusCircle className="mr-2 h-4 w-4" />
+          New Complaint
+        </Button>
       </PageHeader>
+      <AddEditComplaintDialog
+        isOpen={isDialogOpen}
+        setIsOpen={setIsDialogOpen}
+        onSave={handleSaveComplaint}
+        complaint={editingComplaint}
+      />
       <Tabs defaultValue="pending">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="pending">Pending</TabsTrigger>
