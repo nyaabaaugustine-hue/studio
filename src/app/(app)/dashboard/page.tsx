@@ -2,7 +2,6 @@
 'use client';
 
 import {
-  ArrowUpRight,
   Building2,
   CircleDollarSign,
   Users,
@@ -19,15 +18,57 @@ import {
 } from '@/components/ui/card';
 import { PageHeader } from '@/components/page-header';
 import {
-  maintenanceRequests,
-  payments,
-  properties,
-  tenants,
-  landlord,
+  maintenanceRequests as allMaintenanceRequests,
+  payments as allPayments,
+  properties as allProperties,
+  tenants as allTenants,
 } from '@/lib/data';
 import { DashboardChart } from '@/components/dashboard/dashboard-chart';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function DashboardPage() {
+  const { user } = useAuth();
+  
+  if (!user) {
+    return null; // Or a loading skeleton
+  }
+
+  const isTenant = user.role === 'Tenant';
+
+  const { properties, tenants, payments, maintenanceRequests } = (() => {
+    if (user.role === 'Admin') {
+      return { 
+        properties: allProperties, 
+        tenants: allTenants, 
+        payments: allPayments, 
+        maintenanceRequests: allMaintenanceRequests 
+      };
+    }
+    if (user.role === 'Landlord') {
+      const landlordProperties = allProperties.filter(p => p.landlordId === user.id);
+      const landlordPropertyIds = landlordProperties.map(p => p.id);
+      const landlordTenants = allTenants.filter(t => t.landlordId === user.id);
+      const landlordTenantIds = landlordTenants.map(t => t.id);
+      
+      return {
+        properties: landlordProperties,
+        tenants: landlordTenants,
+        payments: allPayments.filter(p => landlordTenantIds.includes(p.tenantId)),
+        maintenanceRequests: allMaintenanceRequests.filter(m => landlordPropertyIds.includes(m.propertyId)),
+      };
+    }
+     if (user.role === 'Tenant') {
+      return {
+        properties: allProperties.filter(p => p.tenantId === user.id),
+        tenants: [],
+        payments: allPayments.filter(p => p.tenantId === user.id),
+        maintenanceRequests: allMaintenanceRequests.filter(m => m.tenantId === user.id),
+      };
+    }
+    return { properties: [], tenants: [], payments: [], maintenanceRequests: [] };
+  })();
+  
+
   const activeTenants = tenants.filter((t) => t.status === 'active').length;
   const totalProperties = properties.length;
   const openMaintenance = maintenanceRequests.filter(
@@ -53,7 +94,7 @@ export default function DashboardPage() {
     (a, b) => {
       const dateA = 'date' in a ? a.date : a.dateReported;
       const dateB = 'date' in b ? b.date : b.dateReported;
-      return new Date(dateB).getTime() - new Date(dateA).getTime();
+      return new Date(dateB).getTime() - new Date(a.date).getTime();
     }
   );
 
@@ -61,10 +102,10 @@ export default function DashboardPage() {
     <>
       <PageHeader
         title="Dashboard"
-        description="Welcome back, here's a look at your properties."
+        description={`Welcome back ${user.name}, here's a look at your properties.`}
       />
       <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4">
-        <Card>
+        {!isTenant && <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Total Properties
@@ -77,8 +118,8 @@ export default function DashboardPage() {
               +2 since last month
             </p>
           </CardContent>
-        </Card>
-        <Card>
+        </Card>}
+        {!isTenant && <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Active Tenants</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
@@ -89,7 +130,7 @@ export default function DashboardPage() {
               +1 since last month
             </p>
           </CardContent>
-        </Card>
+        </Card>}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
@@ -115,7 +156,7 @@ export default function DashboardPage() {
             <div className="text-2xl font-bold">
               ${outstandingRent.toLocaleString()}
             </div>
-            <p className="text-xs text-muted-foreground">From 1 tenant</p>
+            <p className="text-xs text-muted-foreground">From {payments.filter(p=>p.status === 'overdue').length} tenant(s)</p>
           </CardContent>
         </Card>
       </div>
@@ -133,10 +174,10 @@ export default function DashboardPage() {
               recentActivities.map((activity) => {
                 if ('amount' in activity) {
                   // It's a Payment
-                  const tenant = tenants.find(
+                  const tenant = allTenants.find(
                     (t) => t.id === activity.tenantId
                   );
-                  const property = properties.find(
+                  const property = allProperties.find(
                     (p) => p.id === tenant?.propertyId
                   );
                   return (
@@ -166,10 +207,10 @@ export default function DashboardPage() {
                   );
                 } else {
                   // It's a MaintenanceRequest
-                  const tenant = tenants.find(
+                  const tenant = allTenants.find(
                     (t) => t.id === activity.tenantId
                   );
-                  const property = properties.find(
+                  const property = allProperties.find(
                     (p) => p.id === activity.propertyId
                   );
                   return (

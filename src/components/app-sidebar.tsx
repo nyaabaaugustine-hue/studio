@@ -29,22 +29,29 @@ import {
   SidebarMenuAction,
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { landlord } from '@/lib/data';
+import { useAuth } from '@/hooks/use-auth';
 
-const menuItems = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/properties', label: 'Properties', icon: Building2 },
-  { href: '/tenants', label: 'Tenants', icon: Users },
-  { href: '/payments', label: 'Payments', icon: CreditCard },
-  { href: '/maintenance', label: 'Maintenance', icon: Wrench },
-  { href: '/complaints', label: 'Complaints', icon: ShieldAlert },
-  { href: '/messaging', label: 'Messaging', icon: MessageSquare, badge: 2 },
-  { href: '/notifications', label: 'Notifications', icon: Bell },
-  { href: '/admin', label: 'Admin', icon: ShieldHalf, adminOnly: true },
+const allMenuItems = [
+  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['Admin', 'Landlord', 'Tenant'] },
+  { href: '/properties', label: 'Properties', icon: Building2, roles: ['Admin', 'Landlord'] },
+  { href: '/tenants', label: 'Tenants', icon: Users, roles: ['Admin', 'Landlord'] },
+  { href: '/payments', label: 'Payments', icon: CreditCard, roles: ['Admin', 'Landlord', 'Tenant'] },
+  { href: '/maintenance', label: 'Maintenance', icon: Wrench, roles: ['Admin', 'Landlord', 'Tenant'] },
+  { href: '/complaints', label: 'Complaints', icon: ShieldAlert, roles: ['Admin', 'Landlord', 'Tenant'] },
+  { href: '/messaging', label: 'Messaging', icon: MessageSquare, badge: 2, roles: ['Admin', 'Landlord', 'Tenant'] },
+  { href: '/notifications', label: 'Notifications', icon: Bell, roles: ['Admin', 'Landlord'] },
+  { href: '/admin', label: 'Admin', icon: ShieldHalf, roles: ['Admin'] },
 ];
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const { user, logout } = useAuth();
+
+  if (!user) {
+    return null; // Or a loading skeleton
+  }
+  
+  const menuItems = allMenuItems.filter(item => item.roles.includes(user.role));
 
   return (
     <Sidebar>
@@ -93,20 +100,18 @@ export function AppSidebar() {
             <SidebarMenuButton tooltip="Profile" className="justify-start">
               <>
                   <Avatar className="size-7">
-                      <AvatarImage src={landlord.avatarUrl} alt={landlord.name} />
-                      <AvatarFallback>{landlord.name.charAt(0)}</AvatarFallback>
+                      <AvatarImage src={user.avatarUrl} alt={user.name} />
+                      <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col">
-                      <span className="text-sm font-semibold">{landlord.name}</span>
-                      <span className="text-xs text-muted-foreground">{landlord.email}</span>
+                      <span className="text-sm font-semibold">{user.name}</span>
+                      <span className="text-xs text-muted-foreground">{user.email}</span>
                   </div>
               </>
             </SidebarMenuButton>
-              <Link href="/" className='absolute right-0 top-0 h-full flex items-center'>
-                <SidebarMenuAction tooltip="Logout" >
-                  <LogOut />
-                </SidebarMenuAction>
-              </Link>
+              <SidebarMenuAction tooltip="Logout" onClick={logout}>
+                <LogOut />
+              </SidebarMenuAction>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

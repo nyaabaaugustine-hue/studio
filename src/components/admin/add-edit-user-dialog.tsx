@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tenant, properties } from "@/lib/data";
+import { properties, User, landlords } from "@/lib/data";
 import { UploadCloud } from "lucide-react";
 import Image from "next/image";
 import { useState, ChangeEvent, useEffect } from "react";
@@ -23,13 +23,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
-import { landlord } from "@/lib/data";
-
-type UserWithRole = (Tenant | typeof landlord) & { role: 'Admin' | 'Tenant' };
 
 type AddEditUserDialogProps = {
-  user?: UserWithRole | null;
-  onSave: (userData: Partial<Tenant & { role: 'Admin' | 'Tenant' }>, id?: string) => void;
+  user?: User | null;
+  onSave: (userData: Partial<User>, id?: string) => void;
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
 };
@@ -45,7 +42,8 @@ export function AddEditUserDialog({
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [propertyId, setPropertyId] = useState("");
-  const [role, setRole] = useState<"Tenant" | "Admin">("Tenant");
+  const [landlordId, setLandlordId] = useState("");
+  const [role, setRole] = useState<"Tenant" | "Admin" | "Landlord">("Tenant");
   const [avatarUrl, setAvatarUrl] = useState("https://picsum.photos/seed/newuser/100/100");
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
@@ -53,13 +51,14 @@ export function AddEditUserDialog({
     if (isOpen && user) {
       setName(user.name);
       setEmail(user.email);
-      setUsername(user.email.split('@')[0]); // Default username from email
+      setUsername(user.username);
       setPassword('');
       setRole(user.role);
       setAvatarUrl(user.avatarUrl || "https://picsum.photos/seed/newuser/100/100");
       setAvatarPreview(user.avatarUrl || null);
-      if ('propertyId' in user && user.propertyId) {
+      if (user.role === 'Tenant') {
         setPropertyId(user.propertyId);
+        setLandlordId(user.landlordId);
       }
     } else if (isOpen && !user) {
       // Reset form for new user when dialog opens
@@ -68,6 +67,7 @@ export function AddEditUserDialog({
       setUsername('');
       setPassword('');
       setPropertyId("");
+      setLandlordId("");
       setRole("Tenant");
       setAvatarUrl("https://picsum.photos/seed/newuser/100/100");
       setAvatarPreview(null);
@@ -88,16 +88,29 @@ export function AddEditUserDialog({
   };
 
   const handleSave = () => {
-    if (!name || !email || !username || (role === 'Tenant' && !propertyId)) return;
+    // Basic validation
+    if (!name || !email || !username || !role) return;
+
+    let userData: Partial<User> = {
+      name,
+      email,
+      username,
+      role,
+      avatarUrl,
+      avatarHint: "new user",
+    };
+
+    if (role === 'Tenant') {
+        if (!propertyId || !landlordId) return; // Tenant specific validation
+        userData = {
+            ...userData,
+            propertyId,
+            landlordId,
+        }
+    }
+
     onSave(
-      {
-        name,
-        email,
-        propertyId,
-        role,
-        avatarUrl,
-        avatarHint: "new user",
-      },
+      userData,
       user?.id
     );
     setIsOpen(false);
@@ -199,19 +212,21 @@ export function AddEditUserDialog({
                 <Label htmlFor="role">Role</Label>
                 <Select
                     value={role}
-                    onValueChange={(value) => setRole(value as "Tenant" | "Admin")}
+                    onValueChange={(value) => setRole(value as "Tenant" | "Admin" | "Landlord")}
                 >
                     <SelectTrigger id="role">
                     <SelectValue placeholder="Select a role" />
                     </SelectTrigger>
                     <SelectContent>
-                    <SelectItem value="Tenant">Tenant</SelectItem>
                     <SelectItem value="Admin">Admin</SelectItem>
+                    <SelectItem value="Landlord">Landlord</SelectItem>
+                    <SelectItem value="Tenant">Tenant</SelectItem>
                     </SelectContent>
                 </Select>
                 </div>
             
             {role === 'Tenant' && (
+              <>
                 <div className="space-y-2">
                 <Label htmlFor="property">Property</Label>
                 <Select value={propertyId} onValueChange={setPropertyId}>
@@ -227,6 +242,22 @@ export function AddEditUserDialog({
                     </SelectContent>
                 </Select>
                 </div>
+                <div className="space-y-2">
+                <Label htmlFor="landlord">Landlord</Label>
+                <Select value={landlordId} onValueChange={setLandlordId}>
+                    <SelectTrigger id="landlord">
+                    <SelectValue placeholder="Select a landlord" />
+                    </SelectTrigger>
+                    <SelectContent>
+                    {landlords.map((lord) => (
+                        <SelectItem key={lord.id} value={lord.id}>
+                        {lord.name}
+                        </SelectItem>
+                    ))}
+                    </SelectContent>
+                </Select>
+                </div>
+              </>
             )}
           </div>
 

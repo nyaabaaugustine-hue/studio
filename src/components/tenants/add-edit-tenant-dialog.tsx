@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tenant, properties } from "@/lib/data";
+import { Tenant, properties as allProperties } from "@/lib/data";
 import { UploadCloud } from "lucide-react";
 import Image from "next/image";
 import { useState, ChangeEvent, useEffect } from "react";
@@ -29,11 +29,12 @@ import { CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import { Calendar } from "../ui/calendar";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/use-auth";
 
 type AddEditTenantDialogProps = {
   tenant?: Tenant | null;
   children: React.ReactNode;
-  onSave: (tenant: Omit<Tenant, "id">, id?: string) => void;
+  onSave: (tenant: Omit<Tenant, "id" | "role" | "username">, id?: string) => void;
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
 };
@@ -45,6 +46,7 @@ export function AddEditTenantDialog({
   isOpen,
   setIsOpen,
 }: AddEditTenantDialogProps) {
+  const { user } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [propertyId, setPropertyId] = useState("");
@@ -52,6 +54,10 @@ export function AddEditTenantDialog({
   const [rentDueDate, setRentDueDate] = useState<Date | undefined>(new Date());
   const [avatarUrl, setAvatarUrl] = useState("https://picsum.photos/seed/newtenant/100/100");
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+
+  const properties = user?.role === 'Landlord'
+    ? allProperties.filter(p => p.landlordId === user.id)
+    : allProperties;
 
   useEffect(() => {
     if (isOpen && tenant) {
@@ -88,7 +94,7 @@ export function AddEditTenantDialog({
   };
 
   const handleSave = () => {
-    if (!name || !email || !propertyId || !rentDueDate) return;
+    if (!name || !email || !propertyId || !rentDueDate || !user || user.role === 'Tenant') return;
     onSave(
       {
         name,
@@ -98,6 +104,7 @@ export function AddEditTenantDialog({
         rentDueDate: rentDueDate.toISOString(),
         avatarUrl,
         avatarHint: "new tenant",
+        landlordId: user.role === 'Landlord' ? user.id : allProperties.find(p => p.id === propertyId)?.landlordId || ''
       },
       tenant?.id
     );
@@ -238,9 +245,7 @@ export function AddEditTenantDialog({
             </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setIsOpen(false)}>
-            Cancel
-          </Button>
+          <Button variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
           <Button onClick={handleSave}>Save changes</Button>
         </DialogFooter>
       </DialogContent>

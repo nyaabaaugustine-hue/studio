@@ -14,20 +14,29 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Terminal } from 'lucide-react';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function LoginPage() {
   const router = useRouter();
+  const { login, user } = useAuth();
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('password');
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (user) {
+      router.push('/dashboard');
+    }
+  }, [user, router]);
+
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    // Dummy login logic for demonstration
-    if (username === 'admin' && password === 'password') {
+    setError(null);
+    const success = login(username, password);
+    if (success) {
       router.push('/dashboard');
     } else {
       setError('Invalid username or password. Please try again.');
@@ -46,6 +55,8 @@ export default function LoginPage() {
           </CardTitle>
           <CardDescription className="text-center">
             Enter your username and password to login.
+            <br />
+            (e.g., admin, landlord_a, john_doe)
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -92,7 +103,7 @@ export default function LoginPage() {
                   required
                   className="pl-10"
                   value={password}
-                  onChange={(e) => setPassword(e.targe.value)}
+                  onChange={(e) => setPassword(e.target.value)}
                 />
               </div>
             </div>

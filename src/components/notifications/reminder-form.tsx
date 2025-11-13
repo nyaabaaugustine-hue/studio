@@ -21,10 +21,11 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { tenants, properties, landlord } from '@/lib/data';
+import { tenants as allTenants, properties as allProperties, admin } from '@/lib/data';
 import { generateReminderAction } from '@/app/actions/notification';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Bot, Clipboard, ClipboardCheck, Terminal } from 'lucide-react';
+import { useAuth } from '@/hooks/use-auth';
 
 const initialState = {
   message: '',
@@ -41,13 +42,18 @@ function SubmitButton() {
 }
 
 export function ReminderForm() {
+  const { user } = useAuth();
   const [state, formAction] = useActionState(generateReminderAction, initialState);
   const [selectedTenantId, setSelectedTenantId] = useState('');
   const [copied, setCopied] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
+  const tenants = user?.role === 'Landlord' 
+    ? allTenants.filter(t => t.landlordId === user.id)
+    : allTenants;
+
   const selectedTenant = tenants.find((t) => t.id === selectedTenantId);
-  const selectedProperty = properties.find(
+  const selectedProperty = allProperties.find(
     (p) => p.id === selectedTenant?.propertyId
   );
   
@@ -55,8 +61,12 @@ export function ReminderForm() {
     // Reset form state when tenant changes
     if (formRef.current) {
         formRef.current.reset();
+        // Manually reset the reminder output
+        if (state.reminder) {
+          state.reminder = undefined; 
+        }
     }
-  }, [selectedTenantId]);
+  }, [selectedTenantId, state]);
 
   const handleCopyToClipboard = () => {
     if (state.reminder) {
@@ -65,6 +75,8 @@ export function ReminderForm() {
       setTimeout(() => setCopied(false), 2000);
     }
   };
+
+  const landlordName = user?.role === 'Landlord' ? user.name : user?.role === 'Admin' ? admin.name : '';
 
   return (
     <div className="grid md:grid-cols-2 gap-8">
@@ -136,7 +148,7 @@ export function ReminderForm() {
             </div>
              <div className="space-y-2">
                 <Label htmlFor="landlordName">Landlord Name</Label>
-                <Input id="landlordName" name="landlordName" defaultValue={landlord.name} required />
+                <Input id="landlordName" name="landlordName" defaultValue={landlordName} required />
             </div>
             <div className="space-y-2">
               <Label htmlFor="paymentMethods">Payment Methods</Label>

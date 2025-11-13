@@ -21,8 +21,9 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import type { Complaint } from '@/lib/data';
-import { properties, tenants, landlord } from '@/lib/data';
+import { properties as allProperties, tenants as allTenants, landlords as allLandlords } from '@/lib/data';
 import { useState, useEffect } from 'react';
+import { useAuth } from '@/hooks/use-auth';
 
 type AddEditComplaintDialogProps = {
   complaint?: Complaint | null;
@@ -37,10 +38,15 @@ export function AddEditComplaintDialog({
   isOpen,
   setIsOpen,
 }: AddEditComplaintDialogProps) {
+  const { user } = useAuth();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [propertyId, setPropertyId] = useState('');
   const [submittedById, setSubmittedById] = useState('');
+  
+  const properties = user?.role === 'Landlord' ? allProperties.filter(p => p.landlordId === user.id) : allProperties;
+  const tenants = user?.role === 'Landlord' ? allTenants.filter(t => t.landlordId === user.id) : allTenants;
+  const users = [ ...allLandlords, ...tenants];
 
   useEffect(() => {
     if (isOpen && complaint) {
@@ -48,16 +54,15 @@ export function AddEditComplaintDialog({
       setDescription(complaint.description);
       setPropertyId(complaint.propertyId);
       setSubmittedById(complaint.submittedById);
-    } else if (!complaint) {
+    } else if (isOpen && !complaint) {
       // Reset form for new complaint
       setTitle('');
       setDescription('');
       setPropertyId('');
-      setSubmittedById('');
+      setSubmittedById(user?.id || ''); // Default to current user
     }
-  }, [complaint, isOpen]);
+  }, [complaint, isOpen, user]);
 
-  const allUsers = [landlord, ...tenants];
 
   const handleSave = () => {
     if (!title || !description || !propertyId || !submittedById) {
@@ -92,7 +97,7 @@ export function AddEditComplaintDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {complaint ? 'Edit Complaint' : 'Add New Complaint'}
+            {complaint ? 'Edit Complaint' : 'New Complaint'}
           </DialogTitle>
           <DialogDescription>
             {complaint
@@ -134,14 +139,14 @@ export function AddEditComplaintDialog({
                 <Label htmlFor="submitter">
                 Submitter
                 </Label>
-                <Select value={submittedById} onValueChange={setSubmittedById}>
+                <Select value={submittedById} onValueChange={setSubmittedById} disabled={user?.role !== 'Admin'}>
                 <SelectTrigger id="submitter">
                     <SelectValue placeholder="Select a user" />
                 </SelectTrigger>
                 <SelectContent>
-                    {allUsers.map((user) => (
-                    <SelectItem key={user.id} value={user.id}>
-                        {user.name}
+                    {users.map((u) => (
+                    <SelectItem key={u.id} value={u.id}>
+                        {u.name} ({u.role})
                     </SelectItem>
                     ))}
                 </SelectContent>

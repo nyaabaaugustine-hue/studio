@@ -20,12 +20,16 @@ import {
 } from '@/components/ui/table';
 import {
   tenants as initialTenants,
-  landlord as initialLandlord,
+  landlords as initialLandlords,
+  admin as initialAdmin,
   type Tenant,
+  type Landlord,
+  type Admin,
+  type User,
 } from '@/lib/data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { MoreHorizontal, PlusCircle, ShieldCheck, User } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, ShieldCheck, User as UserIcon } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -50,23 +54,33 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { ProtectedRoute } from '@/components/protected-route';
 
-type UserWithRole = (Omit<Tenant, 'role'> | typeof initialLandlord) & { role: 'Admin' | 'Tenant', username?: string };
 
 export default function AdminPage() {
-  const [landlord, setLandlord] = useState(initialLandlord);
+  return (
+    <ProtectedRoute allowedRoles={['Admin']}>
+      <AdminPageContent />
+    </ProtectedRoute>
+  )
+}
+
+function AdminPageContent() {
+  const [admin, setAdmin] = useState(initialAdmin);
+  const [landlords, setLandlords] = useState<Landlord[]>(initialLandlords);
   const [tenants, setTenants] = useState<Tenant[]>(initialTenants);
 
-  const [editingUser, setEditingUser] = useState<UserWithRole | null>(null);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
   const [isAddUserDialogOpen, setIsAddUserDialogOpen] = useState(false);
-  const [userToDelete, setUserToDelete] = useState<UserWithRole | null>(null);
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
   
   const [isMaintenanceMode, setIsMaintenanceMode] = useState(false);
   const [allowNewSignups, setAllowNewSignups] = useState(true);
 
-  const allUsers: UserWithRole[] = [
-    { ...landlord, role: 'Admin' as const, id: 'landlord' },
-    ...tenants.map((t) => ({ ...t, role: 'Tenant' as const })),
+  const allUsers: User[] = [
+    admin,
+    ...landlords,
+    ...tenants,
   ];
 
   const openAddDialog = () => {
@@ -74,38 +88,57 @@ export default function AdminPage() {
     setIsAddUserDialogOpen(true);
   };
   
-  const openEditDialog = (user: UserWithRole) => {
+  const openEditDialog = (user: User) => {
     setEditingUser(user);
     setIsAddUserDialogOpen(true);
   };
 
-  const handleSaveUser = (userData: Partial<UserWithRole>, id?: string) => {
-     if (id === 'landlord') {
-        setLandlord(prev => ({...prev, ...userData, id: 'landlord'}));
-     } else if (id) {
+  const handleSaveUser = (userData: Partial<User>, id?: string) => {
+     if (id === 'admin') {
+        setAdmin(prev => ({...prev, ...userData, id: 'admin'} as Admin));
+     } else if (id && userData.role === 'Landlord') {
+        setLandlords(prev => prev.map(l => l.id === id ? { ...l, ...userData as Landlord } : l));
+     } else if (id && userData.role === 'Tenant') {
         setTenants(prev => prev.map(t => t.id === id ? { ...t, ...userData as Tenant } : t));
-     } else {
-        const newTenant: Tenant = {
-            id: `t${tenants.length + 1}`,
-            name: userData.name || 'New User',
-            email: userData.email || '',
-            propertyId: userData.propertyId || '',
-            status: 'pending',
-            rentDueDate: new Date().toISOString(),
-            avatarUrl: userData.avatarUrl || 'https://picsum.photos/seed/newtenant/100/100',
-            avatarHint: 'person photo',
-        };
-        setTenants(prev => [newTenant, ...prev]);
+     } else { // New user
+        if (userData.role === 'Landlord') {
+            const newLandlord: Landlord = {
+                id: `l${landlords.length + 1}`,
+                name: userData.name || 'New Landlord',
+                email: userData.email || '',
+                role: 'Landlord',
+                username: userData.username || '',
+                avatarUrl: userData.avatarUrl || 'https://picsum.photos/seed/newlandlord/100/100',
+                avatarHint: 'person photo',
+            };
+            setLandlords(prev => [newLandlord, ...prev]);
+        } else {
+            const newTenant: Tenant = {
+                id: `t${tenants.length + 1}`,
+                name: userData.name || 'New User',
+                email: userData.email || '',
+                role: 'Tenant',
+                username: userData.username || '',
+                propertyId: (userData as Tenant).propertyId || '',
+                status: 'pending',
+                rentDueDate: new Date().toISOString(),
+                landlordId: (userData as Tenant).landlordId || '',
+                avatarUrl: userData.avatarUrl || 'https://picsum.photos/seed/newtenant/100/100',
+                avatarHint: 'person photo',
+            };
+            setTenants(prev => [newTenant, ...prev]);
+        }
      }
   };
 
-  const handleDeleteUser = (id: string) => {
-    if (id === 'landlord') {
-        console.warn("Cannot delete the primary landlord account.");
-        setUserToDelete(null);
-        return;
+  const handleDeleteUser = (id: string, role: string) => {
+    if (role === 'Admin') {
+        console.warn("Cannot delete the primary admin account.");
+    } else if (role === 'Landlord') {
+        setLandlords(prev => prev.filter(l => l.id !== id));
+    } else if (role === 'Tenant') {
+        setTenants(prev => prev.filter(t => t.id !== id));
     }
-    setTenants(prev => prev.filter(t => t.id !== id));
     setUserToDelete(null);
   };
 
@@ -177,14 +210,14 @@ export default function AdminPage() {
                     <TableCell>
                       <Badge
                         variant={
-                          user.role === 'Admin' ? 'destructive' : 'secondary'
+                          user.role === 'Admin' ? 'destructive' : user.role === 'Landlord' ? 'default' : 'secondary'
                         }
                       >
                         <div className="flex items-center gap-1">
                           {user.role === 'Admin' ? (
                             <ShieldCheck className="h-3 w-3" />
                           ) : (
-                            <User className="h-3 w-3" />
+                            <UserIcon className="h-3 w-3" />
                           )}
                           <span>{user.role}</span>
                         </div>
@@ -205,7 +238,7 @@ export default function AdminPage() {
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
                           <DropdownMenuItem onSelect={() => openEditDialog(user)}>Edit User</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => setUserToDelete(user)} className="text-destructive">
+                          <DropdownMenuItem onSelect={() => setUserToDelete(user)} className="text-destructive" disabled={user.role === 'Admin'}>
                             Delete User
                           </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -291,7 +324,7 @@ export default function AdminPage() {
             <AlertDialogAction
               onClick={() =>
                 userToDelete &&
-                handleDeleteUser(userToDelete.id)
+                handleDeleteUser(userToDelete.id, userToDelete.role)
               }
               className="bg-destructive hover:bg-destructive/90"
             >

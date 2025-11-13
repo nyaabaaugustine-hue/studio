@@ -21,8 +21,9 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import type { MaintenanceRequest } from '@/lib/data';
-import { properties, tenants } from '@/lib/data';
+import { properties as allProperties, tenants as allTenants } from '@/lib/data';
 import { useState, useEffect } from 'react';
+import { useAuth } from '@/hooks/use-auth';
 
 type AddEditMaintenanceDialogProps = {
   request?: MaintenanceRequest | null;
@@ -43,10 +44,14 @@ export function AddEditMaintenanceDialog({
   isOpen,
   setIsOpen,
 }: AddEditMaintenanceDialogProps) {
+  const { user } = useAuth();
   const [issue, setIssue] = useState('');
   const [description, setDescription] = useState('');
   const [propertyId, setPropertyId] = useState('');
   const [tenantId, setTenantId] = useState('');
+
+  const properties = user?.role === 'Landlord' ? allProperties.filter(p => p.landlordId === user.id) : allProperties;
+  const tenants = user?.role === 'Landlord' ? allTenants.filter(t => t.landlordId === user.id) : allTenants;
 
   useEffect(() => {
     if (isOpen && request) {
@@ -54,14 +59,14 @@ export function AddEditMaintenanceDialog({
       setDescription(request.description);
       setPropertyId(request.propertyId);
       setTenantId(request.tenantId);
-    } else if (!request) {
+    } else if (isOpen && !request) {
       // Reset form for new request
       setIssue('');
       setDescription('');
       setPropertyId('');
-      setTenantId('');
+      setTenantId(user?.role === 'Tenant' ? user.id : '');
     }
-  }, [request, isOpen]);
+  }, [request, isOpen, user]);
 
   const handleSave = () => {
     if (!issue || !description || !propertyId || !tenantId) {
@@ -96,7 +101,7 @@ export function AddEditMaintenanceDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {request ? 'Edit Maintenance Request' : 'Add New Maintenance Request'}
+            {request ? 'Edit Maintenance Request' : 'New Maintenance Request'}
           </DialogTitle>
           <DialogDescription>
             {request
@@ -138,7 +143,7 @@ export function AddEditMaintenanceDialog({
                     <Label htmlFor="tenant">
                     Tenant
                     </Label>
-                    <Select value={tenantId} onValueChange={setTenantId}>
+                    <Select value={tenantId} onValueChange={setTenantId} disabled={user?.role === 'Tenant'}>
                     <SelectTrigger id="tenant">
                         <SelectValue placeholder="Select a tenant" />
                     </SelectTrigger>
