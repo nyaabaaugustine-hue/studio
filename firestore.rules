@@ -12,9 +12,11 @@ service cloud.firestore {
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
     }
 
-    // Users can read their own profile.
+    // Users can read their own profile. Admins can read any profile.
     match /users/{userId} {
-      allow get: if isOwner(userId);
+      allow get: if isOwner(userId) || isAdmin();
+      // Admins can list all users.
+      allow list: if isAdmin();
       // Public user creation for this example. In production, this would be more restricted.
       allow create: if request.auth != null;
     }
