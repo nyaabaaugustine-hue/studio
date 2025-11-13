@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Table,
   TableBody,
@@ -8,7 +10,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { PageHeader } from '@/components/page-header';
-import { payments, tenants } from '@/lib/data';
+import { payments as initialPayments, tenants, type Payment } from '@/lib/data';
 import {
   Card,
   CardContent,
@@ -16,8 +18,30 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
+import { MoreHorizontal } from 'lucide-react';
+import { useState } from 'react';
 
 export default function PaymentsPage() {
+  const [payments, setPayments] = useState<Payment[]>(initialPayments);
+
+  const handleMarkAsPaid = (paymentId: string) => {
+    setPayments((prevPayments) =>
+      prevPayments.map((p) =>
+        p.id === paymentId
+          ? { ...p, status: 'paid', date: new Date().toISOString() }
+          : p
+      )
+    );
+  };
+
   return (
     <>
       <PageHeader
@@ -27,7 +51,9 @@ export default function PaymentsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Payment History</CardTitle>
-          <CardDescription>A complete record of all transactions.</CardDescription>
+          <CardDescription>
+            A complete record of all transactions.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -37,6 +63,9 @@ export default function PaymentsPage() {
                 <TableHead>Amount</TableHead>
                 <TableHead className="hidden md:table-cell">Date</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -60,10 +89,39 @@ export default function PaymentsPage() {
                             ? 'destructive'
                             : 'secondary'
                         }
-                         className={payment.status === 'paid' ? 'bg-green-700/20 text-green-400 border-green-700/30' : ''}
+                        className={
+                          payment.status === 'paid'
+                            ? 'bg-green-700/20 text-green-400 border-green-700/30'
+                            : ''
+                        }
                       >
                         {payment.status}
                       </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            aria-haspopup="true"
+                            size="icon"
+                            variant="ghost"
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">Toggle menu</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          {payment.status !== 'paid' && (
+                            <DropdownMenuItem
+                              onSelect={() => handleMarkAsPaid(payment.id)}
+                            >
+                              Mark as Paid
+                            </DropdownMenuItem>
+                          )}
+                           <DropdownMenuItem>View Details</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 );
