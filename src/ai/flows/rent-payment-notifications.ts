@@ -20,7 +20,7 @@ const GenerateRentReminderInputSchema = z.object({
   paymentMethods: z
     .string()
     .describe(
-      `Acceptable payment methods, such as bank transfer, check, or online payment. Make sure you provide the instructions to perform the payment, such as bank account number.`
+      'Acceptable payment methods, such as bank transfer, check, or online payment. Make sure you provide the instructions to perform the payment, such as bank account number.'
     ),
 });
 export type GenerateRentReminderInput = z.infer<typeof GenerateRentReminderInputSchema>;
