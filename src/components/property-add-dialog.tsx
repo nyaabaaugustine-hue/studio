@@ -12,10 +12,15 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Property } from "@/lib/data";
+import { Property, User, Landlord } from "@/lib/data";
 import { UploadCloud } from "lucide-react";
 import Image from "next/image";
 import { useState, ChangeEvent, useEffect } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection } from "firebase/firestore";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+
 
 type AddEditPropertyDialogProps = {
   property?: Property | null;
@@ -25,6 +30,9 @@ type AddEditPropertyDialogProps = {
 };
 
 export function AddEditPropertyDialog({ property, onSave, isOpen, setIsOpen }: AddEditPropertyDialogProps) {
+  const { user } = useAuth();
+  const firestore = useFirestore();
+
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [rent, setRent] = useState<number | ''>('');
@@ -32,6 +40,16 @@ export function AddEditPropertyDialog({ property, onSave, isOpen, setIsOpen }: A
   const [bathrooms, setBathrooms] = useState(1);
   const [imageUrl, setImageUrl] = useState("https://picsum.photos/seed/newprop/800/600");
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [landlordId, setLandlordId] = useState('');
+
+  const landlordsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'users');
+  }, [firestore]);
+  
+  const { data: allUsers } = useCollection<User>(landlordsQuery);
+  const landlords = allUsers?.filter(u => u.role === 'Landlord') as Landlord[] | undefined;
+
 
   useEffect(() => {
     if (isOpen && property) {
@@ -42,8 +60,9 @@ export function AddEditPropertyDialog({ property, onSave, isOpen, setIsOpen }: A
         setBathrooms(property.bathrooms);
         setImageUrl(property.imageUrl);
         setImagePreview(property.imageUrl);
-    } else if (!isOpen) {
-        // Reset form when dialog is closed
+        setLandlordId(property.landlordId);
+    } else if (isOpen) {
+        // Reset form when dialog opens for new property
         setName('');
         setAddress('');
         setRent('');
@@ -51,8 +70,9 @@ export function AddEditPropertyDialog({ property, onSave, isOpen, setIsOpen }: A
         setBathrooms(1);
         setImageUrl("https://picsum.photos/seed/newprop/800/600");
         setImagePreview(null);
+        setLandlordId(user?.role === 'Landlord' ? user.id : '');
     }
-  }, [property, isOpen])
+  }, [property, isOpen, user])
 
 
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -69,8 +89,24 @@ export function AddEditPropertyDialog({ property, onSave, isOpen, setIsOpen }: A
   };
 
   const handleSave = () => {
-    if (rent === '') return;
-    onSave({ name, address, rent: Number(rent), bedrooms, bathrooms, imageUrl, imageHint: 'new property' }, property?.id);
+    if (rent === '' || !user || !landlordId) return;
+
+    let propertyData: Omit<Property, "id"> = { 
+        name, 
+        address, 
+        rent: Number(rent), 
+        bedrooms, 
+        bathrooms, 
+        imageUrl, 
+        imageHint: 'new property',
+        landlordId: landlordId,
+    };
+    
+    if (user.role === 'Landlord') {
+        propertyData.landlordId = user.id;
+    }
+
+    onSave(propertyData, property?.id);
     setIsOpen(false);
   };
   
@@ -170,6 +206,21 @@ export function AddEditPropertyDialog({ property, onSave, isOpen, setIsOpen }: A
                 />
               </div>
             </div>
+            {user?.role === 'Admin' && (
+                <div className="space-y-2">
+                    <Label htmlFor="landlord">Landlord</Label>
+                    <Select value={landlordId} onValueChange={setLandlordId}>
+                        <SelectTrigger id="landlord">
+                            <SelectValue placeholder="Select a landlord" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {landlords?.map((landlord) => (
+                                <SelectItem key={landlord.id} value={landlord.id}>{landlord.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+            )}
           </div>
         </div>
         <DialogFooter>
