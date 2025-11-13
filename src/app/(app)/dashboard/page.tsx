@@ -33,7 +33,7 @@ export default function DashboardPage() {
     if (!firestore || !user) return null;
     if (user.role === 'Admin') return collectionGroup(firestore, 'properties');
     if (user.role === 'Landlord') return query(collectionGroup(firestore, 'properties'), where('landlordId', '==', user.id));
-    if (user.role === 'Tenant') return query(collectionGroup(firestore, 'properties'), where('tenantId', '==', user.id));
+    if (user.role === 'Tenant' && user.propertyId) return query(collectionGroup(firestore, 'properties'), where('__name__', '==', `landlords/${user.landlordId}/properties/${user.propertyId}`));
     return null;
   }, [firestore, user]);
 
@@ -48,7 +48,12 @@ export default function DashboardPage() {
     if (!firestore || !user) return null;
     if (user.role === 'Admin') return collectionGroup(firestore, 'payments');
     if (user.role === 'Landlord') return query(collectionGroup(firestore, 'payments'), where('landlordId', '==', user.id));
-    if (user.role === 'Tenant') return query(collectionGroup(firestore, 'payments'), where('tenantId', '==', user.id));
+    if (user.role === 'Tenant' && user.propertyId && user.landlordId) {
+       return query(
+          collectionGroup(firestore, 'payments'),
+          where('tenantId', '==', user.id)
+        );
+    }
     return null;
   }, [firestore, user]);
 
@@ -56,7 +61,12 @@ export default function DashboardPage() {
     if (!firestore || !user) return null;
     if (user.role === 'Admin') return collectionGroup(firestore, 'maintenanceRequests');
     if (user.role === 'Landlord') return query(collectionGroup(firestore, 'maintenanceRequests'), where('landlordId', '==', user.id));
-    if (user.role === 'Tenant') return query(collectionGroup(firestore, 'maintenanceRequests'), where('tenantId', '==', user.id));
+     if (user.role === 'Tenant' && user.propertyId && user.landlordId) {
+        return query(
+          collectionGroup(firestore, 'maintenanceRequests'),
+          where('tenantId', '==', user.id)
+        );
+    }
     return null;
   }, [firestore, user]);
 
