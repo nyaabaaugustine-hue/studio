@@ -45,7 +45,7 @@ export default function PropertiesPage() {
     const handleSaveProperty = (propertyData: Omit<Property, "id">, id?: string) => {
         if (id) {
             // Editing existing property
-            setProperties(prev => prev.map(p => p.id === id ? { ...p, ...propertyData } : p));
+            setProperties(prev => prev.map(p => p.id === id ? { ...p, ...propertyData, id: p.id } : p));
         } else {
             // Adding new property
             const newProperty = {
@@ -107,8 +107,9 @@ export default function PropertiesPage() {
               </CardHeader>
               <CardContent className="p-4">
                 <div className="grid gap-1">
-                  <CardTitle className="text-lg font-headline">{property.address}</CardTitle>
-                  <CardDescription className="text-primary-foreground font-semibold">${property.rent}/month</CardDescription>
+                  <CardTitle className="text-lg font-headline">{property.name}</CardTitle>
+                  <CardDescription>{property.address}</CardDescription>
+                  <p className="text-primary-foreground font-semibold">${property.rent}/month</p>
                 </div>
                 <div className="mt-4 flex items-center gap-4 text-sm text-muted-foreground">
                     <div className="flex items-center gap-1">

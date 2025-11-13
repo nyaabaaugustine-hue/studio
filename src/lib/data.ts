@@ -1,6 +1,7 @@
 
 export type Property = {
   id: string;
+  name: string;
   address: string;
   rent: number;
   bedrooms: number;
@@ -61,10 +62,10 @@ export type Complaint = {
 };
 
 export const properties: Property[] = [
-  { id: 'p1', address: '123 Maple St, Springfield', rent: 1200, bedrooms: 2, bathrooms: 1, imageUrl: 'https://picsum.photos/seed/prop1/800/600', imageHint: "modern apartment", tenantId: 't1' },
-  { id: 'p2', address: '456 Oak Ave, Shelbyville', rent: 1550, bedrooms: 3, bathrooms: 2, imageUrl: 'https://picsum.photos/seed/prop2/800/600', imageHint: "suburban house", tenantId: 't2' },
-  { id: 'p3', address: '789 Pine Ln, Capital City', rent: 950, bedrooms: 1, bathrooms: 1, imageUrl: 'https://picsum.photos/seed/prop3/800/600', imageHint: "studio loft", tenantId: 't3' },
-  { id: 'p4', address: '101 Elm Ct, Ogdenville', rent: 2100, bedrooms: 4, bathrooms: 2.5, imageUrl: 'https://picsum.photos/seed/prop4/800/600', imageHint: "family home" },
+  { id: 'p1', name: 'Sunnyvale Apartment', address: '123 Maple St, Springfield', rent: 1200, bedrooms: 2, bathrooms: 1, imageUrl: 'https://picsum.photos/seed/prop1/800/600', imageHint: "modern apartment", tenantId: 't1' },
+  { id: 'p2', name: 'Oak Residence', address: '456 Oak Ave, Shelbyville', rent: 1550, bedrooms: 3, bathrooms: 2, imageUrl: 'https://picsum.photos/seed/prop2/800/600', imageHint: "suburban house", tenantId: 't2' },
+  { id: 'p3', name: 'Downtown Loft', address: '789 Pine Ln, Capital City', rent: 950, bedrooms: 1, bathrooms: 1, imageUrl: 'https://picsum.photos/seed/prop3/800/600', imageHint: "studio loft", tenantId: 't3' },
+  { id: 'p4', name: 'Elm Street Home', address: '101 Elm Ct, Ogdenville', rent: 2100, bedrooms: 4, bathrooms: 2.5, imageUrl: 'https://picsum.photos/seed/prop4/800/600', imageHint: "family home" },
 ];
 
 export const tenants: Tenant[] = [

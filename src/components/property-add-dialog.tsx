@@ -26,6 +26,7 @@ type AddEditPropertyDialogProps = {
 };
 
 export function AddEditPropertyDialog({ property, children, onSave, isOpen, setIsOpen }: AddEditPropertyDialogProps) {
+  const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [rent, setRent] = useState<number | ''>('');
   const [bedrooms, setBedrooms] = useState(1);
@@ -35,6 +36,7 @@ export function AddEditPropertyDialog({ property, children, onSave, isOpen, setI
 
   useEffect(() => {
     if (isOpen && property) {
+        setName(property.name);
         setAddress(property.address);
         setRent(property.rent);
         setBedrooms(property.bedrooms);
@@ -43,6 +45,7 @@ export function AddEditPropertyDialog({ property, children, onSave, isOpen, setI
         setImagePreview(property.imageUrl);
     } else if (!isOpen) {
         // Reset form when dialog is closed
+        setName('');
         setAddress('');
         setRent('');
         setBedrooms(1);
@@ -68,7 +71,7 @@ export function AddEditPropertyDialog({ property, children, onSave, isOpen, setI
 
   const handleSave = () => {
     if (rent === '') return;
-    onSave({ address, rent: Number(rent), bedrooms, bathrooms, imageUrl, imageHint: 'new property' }, property?.id);
+    onSave({ name, address, rent: Number(rent), bedrooms, bathrooms, imageUrl, imageHint: 'new property' }, property?.id);
     setIsOpen(false);
   };
 
@@ -105,6 +108,18 @@ export function AddEditPropertyDialog({ property, children, onSave, isOpen, setI
                     <Input id="image-upload" type="file" className="hidden" accept="image/*" onChange={handleImageChange} />
                 </label>
             </div> 
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="name">
+              Property Name
+            </Label>
+            <Input
+              id="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g., Sunnyvale Apartment"
+            />
           </div>
 
           <div className="space-y-2">
