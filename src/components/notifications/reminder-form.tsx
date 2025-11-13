@@ -1,6 +1,6 @@
+
 'use client';
-import { useFormStatus } from 'react-dom';
-import { useActionState, useState } from 'react';
+import { useFormStatus, useActionState, useState, useEffect, useRef } from 'react';
 import {
   Card,
   CardContent,
@@ -43,11 +43,19 @@ export function ReminderForm() {
   const [state, formAction] = useActionState(generateReminderAction, initialState);
   const [selectedTenantId, setSelectedTenantId] = useState('');
   const [copied, setCopied] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const selectedTenant = tenants.find((t) => t.id === selectedTenantId);
   const selectedProperty = properties.find(
     (p) => p.id === selectedTenant?.propertyId
   );
+  
+  useEffect(() => {
+    // Reset form state when tenant changes
+    if (formRef.current) {
+        formRef.current.reset();
+    }
+  }, [selectedTenantId]);
 
   const handleCopyToClipboard = () => {
     if (state.reminder) {
@@ -66,15 +74,14 @@ export function ReminderForm() {
             Select a tenant to generate a personalized rent reminder using AI.
           </CardDescription>
         </CardHeader>
-        <form action={formAction}>
+        <form action={formAction} ref={formRef}>
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="tenant">Tenant</Label>
               <Select
                 name="tenantName"
                 onValueChange={(value) => {
-                  const tenant = tenants.find(t => t.name === value);
-                  setSelectedTenantId(tenant?.id || '');
+                  setSelectedTenantId(value || '');
                 }}
                 required
               >
@@ -83,32 +90,42 @@ export function ReminderForm() {
                 </SelectTrigger>
                 <SelectContent>
                   {tenants.map((tenant) => (
-                    <SelectItem key={tenant.id} value={tenant.name}>
+                    <SelectItem key={tenant.id} value={tenant.id}>
                       {tenant.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
+            
+            {selectedProperty && (
+                <>
+                    <input type="hidden" name="propertyName" value={selectedProperty.address} />
+                    <input type="hidden" name="rentAmount" value={selectedProperty.rent} />
+                </>
+            )}
+
             <div className="space-y-2">
               <Label htmlFor="propertyName">Property</Label>
               <Input
                 id="propertyName"
-                name="propertyName"
                 value={selectedProperty?.address || ''}
                 readOnly
-                placeholder="Property address"
+                placeholder="Property address will appear here"
+                className="bg-muted/50"
               />
             </div>
+
             <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                <Label htmlFor="rentAmount">Rent Amount</Label>
+                <Label htmlFor="rentAmountDisplay">Rent Amount</Label>
                 <Input
-                    id="rentAmount"
-                    name="rentAmount"
-                    type="number"
-                    value={selectedProperty?.rent || ''}
+                    id="rentAmountDisplay"
+                    type="text"
+                    value={selectedProperty ? `$${selectedProperty.rent}` : ''}
                     readOnly
+                     placeholder="Rent amount"
+                    className="bg-muted/50"
                 />
                 </div>
                  <div className="space-y-2">
