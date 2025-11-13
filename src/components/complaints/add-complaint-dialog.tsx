@@ -26,7 +26,7 @@ import { useState, useEffect } from 'react';
 
 type AddEditComplaintDialogProps = {
   complaint?: Complaint | null;
-  onSave: (complaint: Omit<Complaint, 'id' | 'createdAt' | 'updatedAt' | 'status'>, id?: string) => void;
+  onSave: (complaint: Omit<Complaint, 'id' | 'createdAt' | 'updatedAt' | 'status' | 'resolution'>, id?: string) => void;
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
 };

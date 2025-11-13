@@ -41,17 +41,23 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { ResolveComplaintDialog } from '@/components/complaints/resolve-complaint-dialog';
 
 type User = (typeof tenants)[0] | typeof landlord;
 
 export default function ComplaintsPage() {
   const [complaints, setComplaints] =
     useState<Complaint[]>(initialComplaints);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isAddEditDialogOpen, setIsAddEditDialogOpen] = useState(false);
+  const [isResolveDialogOpen, setIsResolveDialogOpen] = useState(false);
   const [editingComplaint, setEditingComplaint] = useState<Complaint | null>(
     null
   );
-  const [complaintToDelete, setComplaintToDelete] = useState<Complaint | null>(null);
+  const [complaintToResolve, setComplaintToResolve] =
+    useState<Complaint | null>(null);
+  const [complaintToDelete, setComplaintToDelete] = useState<Complaint | null>(
+    null
+  );
 
   const handleSaveComplaint = (
     complaintData: Omit<Complaint, 'id' | 'createdAt' | 'updatedAt' | 'status'>,
@@ -80,24 +86,41 @@ export default function ComplaintsPage() {
   const handleDeleteComplaint = (id: string) => {
     setComplaints((prev) => prev.filter((c) => c.id !== id));
     setComplaintToDelete(null);
-  }
+  };
 
   const openAddDialog = () => {
     setEditingComplaint(null);
-    setIsDialogOpen(true);
+    setIsAddEditDialogOpen(true);
   };
 
   const openEditDialog = (complaint: Complaint) => {
     setEditingComplaint(complaint);
-    setIsDialogOpen(true);
+    setIsAddEditDialogOpen(true);
+  };
+
+  const openResolveDialog = (complaint: Complaint) => {
+    setComplaintToResolve(complaint);
+    setIsResolveDialogOpen(true);
+  };
+
+  const handleResolveComplaint = (resolution: string) => {
+    if (!complaintToResolve) return;
+    updateComplaintStatus(complaintToResolve.id, 'resolved', resolution);
+    setIsResolveDialogOpen(false);
+    setComplaintToResolve(null);
   };
 
   const updateComplaintStatus = (
     complaintId: string,
-    status: Complaint['status']
+    status: Complaint['status'],
+    resolution?: string
   ) => {
     setComplaints(
-      complaints.map((c) => (c.id === complaintId ? { ...c, status, updatedAt: new Date().toISOString() } : c))
+      complaints.map((c) =>
+        c.id === complaintId
+          ? { ...c, status, resolution, updatedAt: new Date().toISOString() }
+          : c
+      )
     );
   };
 
@@ -131,7 +154,7 @@ export default function ComplaintsPage() {
                 {new Date(complaint.createdAt).toLocaleDateString()}
               </CardDescription>
             </div>
-            <div className='flex items-center gap-2'>
+            <div className="flex items-center gap-2">
               <Badge
                 variant={
                   complaint.status === 'resolved'
@@ -161,7 +184,10 @@ export default function ComplaintsPage() {
                     Edit
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => setComplaintToDelete(complaint)} className="text-destructive">
+                  <DropdownMenuItem
+                    onSelect={() => setComplaintToDelete(complaint)}
+                    className="text-destructive"
+                  >
                     Delete
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -173,6 +199,14 @@ export default function ComplaintsPage() {
           <p className="text-sm text-muted-foreground">
             {complaint.description}
           </p>
+          {complaint.status === 'resolved' && complaint.resolution && (
+            <div className="mt-4 p-3 bg-muted rounded-md border">
+              <h4 className="font-semibold text-sm">Actions Taken</h4>
+              <p className="text-sm text-muted-foreground mt-1">
+                {complaint.resolution}
+              </p>
+            </div>
+          )}
         </CardContent>
         <CardFooter className="gap-2">
           {complaint.status === 'pending' && (
@@ -183,13 +217,13 @@ export default function ComplaintsPage() {
             </Button>
           )}
           {complaint.status === 'in-progress' && (
-            <Button
-              onClick={() => updateComplaintStatus(complaint.id, 'resolved')}
-            >
+            <Button onClick={() => openResolveDialog(complaint)}>
               Mark as Resolved
             </Button>
           )}
-          <Button variant="outline" onClick={() => openEditDialog(complaint)}>View Details</Button>
+          <Button variant="outline" onClick={() => openEditDialog(complaint)}>
+            View Details
+          </Button>
         </CardFooter>
       </Card>
     );
@@ -207,10 +241,15 @@ export default function ComplaintsPage() {
         </Button>
       </PageHeader>
       <AddEditComplaintDialog
-        isOpen={isDialogOpen}
-        setIsOpen={setIsDialogOpen}
+        isOpen={isAddEditDialogOpen}
+        setIsOpen={setIsAddEditDialogOpen}
         onSave={handleSaveComplaint}
         complaint={editingComplaint}
+      />
+      <ResolveComplaintDialog
+        isOpen={isResolveDialogOpen}
+        onClose={() => setIsResolveDialogOpen(false)}
+        onResolve={handleResolveComplaint}
       />
       <Tabs defaultValue="pending">
         <TabsList className="grid w-full grid-cols-3">
@@ -252,18 +291,25 @@ export default function ComplaintsPage() {
           </div>
         </TabsContent>
       </Tabs>
-      <AlertDialog open={!!complaintToDelete} onOpenChange={() => setComplaintToDelete(null)}>
+      <AlertDialog
+        open={!!complaintToDelete}
+        onOpenChange={() => setComplaintToDelete(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete this complaint.
+              This action cannot be undone. This will permanently delete this
+              complaint.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => complaintToDelete && handleDeleteComplaint(complaintToDelete.id)}
+              onClick={() =>
+                complaintToDelete &&
+                handleDeleteComplaint(complaintToDelete.id)
+              }
               className="bg-destructive hover:bg-destructive/90"
             >
               Delete

@@ -1,4 +1,5 @@
 
+
 export type Property = {
   id: string;
   name: string;
@@ -59,6 +60,7 @@ export type Complaint = {
   status: 'pending' | 'in-progress' | 'resolved';
   createdAt: string;
   updatedAt: string;
+  resolution?: string;
 };
 
 export const properties: Property[] = [
@@ -91,7 +93,7 @@ export const maintenanceRequests: MaintenanceRequest[] = [
 export const complaints: Complaint[] = [
   { id: 'c1', submittedById: 't1', propertyId: 'p1', title: 'Noise Complaint', description: 'Loud parties from upstairs neighbor every weekend.', status: 'pending', createdAt: '2024-06-28T10:00:00Z', updatedAt: '2024-06-28T10:00:00Z' },
   { id: 'c2', submittedById: 'landlord', propertyId: 'p2', title: 'Late Rent Payment', description: 'Rent for June has not been paid yet. Please submit payment as soon as possible.', status: 'in-progress', createdAt: '2024-06-10T11:30:00Z', updatedAt: '2024-06-12T14:00:00Z' },
-  { id: 'c3', submittedById: 't2', propertyId: 'p2', title: 'Leaking Roof', description: 'There is a water stain on the ceiling in the living room and it is dripping when it rains.', status: 'resolved', createdAt: '2024-05-01T15:00:00Z', updatedAt: '2024-05-05T18:00:00Z' },
+  { id: 'c3', submittedById: 't2', propertyId: 'p2', title: 'Leaking Roof', description: 'There is a water stain on the ceiling in the living room and it is dripping when it rains.', status: 'resolved', createdAt: '2024-05-01T15:00:00Z', updatedAt: '2024-05-05T18:00:00Z', resolution: 'Hired a roofer to patch the leak and repainted the ceiling.' },
 ];
 
 export const messages: Message[] = [
