@@ -8,7 +8,7 @@ service cloud.firestore {
     }
     function isAdmin() {
       // Ensure user document exists and has the 'Admin' role.
-      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+      return request.auth != null && exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
     }
 
@@ -44,7 +44,7 @@ service cloud.firestore {
     
     // Rule for Admins to be able to query the 'properties' collection group across all landlords.
     match /{path=**}/properties/{propertyId} {
-      allow list, get: if isAdmin();
+      allow list: if isAdmin();
     }
 
     match /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId} {
