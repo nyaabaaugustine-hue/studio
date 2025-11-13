@@ -42,6 +42,8 @@ export function AddEditUserDialog({
 }: AddEditUserDialogProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [propertyId, setPropertyId] = useState("");
   const [role, setRole] = useState<"Tenant" | "Admin">("Tenant");
   const [avatarUrl, setAvatarUrl] = useState("https://picsum.photos/seed/newuser/100/100");
@@ -51,6 +53,8 @@ export function AddEditUserDialog({
     if (isOpen && user) {
       setName(user.name);
       setEmail(user.email);
+      setUsername(user.email.split('@')[0]); // Default username from email
+      setPassword('');
       setRole(user.role);
       setAvatarUrl(user.avatarUrl || "https://picsum.photos/seed/newuser/100/100");
       setAvatarPreview(user.avatarUrl || null);
@@ -61,6 +65,8 @@ export function AddEditUserDialog({
       // Reset form when dialog is closed
       setName("");
       setEmail("");
+      setUsername('');
+      setPassword('');
       setPropertyId("");
       setRole("Tenant");
       setAvatarUrl("https://picsum.photos/seed/newuser/100/100");
@@ -82,7 +88,7 @@ export function AddEditUserDialog({
   };
 
   const handleSave = () => {
-    if (!name || !email || (role === 'Tenant' && !propertyId)) return;
+    if (!name || !email || !username || (role === 'Tenant' && !propertyId)) return;
     onSave(
       {
         name,
@@ -164,7 +170,29 @@ export function AddEditUserDialog({
             />
           </div>
 
+          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
+                <Label htmlFor="username">Username</Label>
+                <Input
+                id="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="johndoe"
+                />
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={user ? "Set new password" : "••••••••"}
+                />
+            </div>
+          </div>
+
+          <div className="space-y-2">
               <Label htmlFor="role">Role</Label>
               <Select
                 value={role}
