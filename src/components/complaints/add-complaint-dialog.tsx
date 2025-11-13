@@ -89,7 +89,7 @@ export function AddEditComplaintDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {complaint ? 'Edit Complaint' : 'Add New Complaint'}
@@ -100,64 +100,65 @@ export function AddEditComplaintDialog({
               : 'Fill in the details for the new complaint.'}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="title" className="text-right">
-              Title
-            </Label>
-            <Input
-              id="title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="col-span-3"
-              placeholder="e.g., Noise Complaint"
-            />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 py-4">
+          <div className="space-y-4">
+             <div className="space-y-2">
+                <Label htmlFor="title">
+                Title
+                </Label>
+                <Input
+                id="title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., Noise Complaint"
+                />
+            </div>
+             <div className="space-y-2">
+                <Label htmlFor="property">
+                Property
+                </Label>
+                <Select value={propertyId} onValueChange={setPropertyId}>
+                <SelectTrigger id="property">
+                    <SelectValue placeholder="Select a property" />
+                </SelectTrigger>
+                <SelectContent>
+                    {properties.map((prop) => (
+                    <SelectItem key={prop.id} value={prop.id}>
+                        {prop.address}
+                    </SelectItem>
+                    ))}
+                </SelectContent>
+                </Select>
+            </div>
+             <div className="space-y-2">
+                <Label htmlFor="submitter">
+                Submitter
+                </Label>
+                <Select value={submittedById} onValueChange={setSubmittedById}>
+                <SelectTrigger id="submitter">
+                    <SelectValue placeholder="Select a user" />
+                </SelectTrigger>
+                <SelectContent>
+                    {allUsers.map((user) => (
+                    <SelectItem key={user.id} value={user.id}>
+                        {user.name}
+                    </SelectItem>
+                    ))}
+                </SelectContent>
+                </Select>
+            </div>
           </div>
-          <div className="grid grid-cols-4 items-start gap-4">
-            <Label htmlFor="description" className="text-right pt-2">
+          <div className="space-y-2">
+            <Label htmlFor="description">
               Description
             </Label>
             <Textarea
               id="description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="col-span-3"
               placeholder="Please provide details about the issue."
+              className="min-h-[200px]"
             />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="property" className="text-right">
-              Property
-            </Label>
-            <Select value={propertyId} onValueChange={setPropertyId}>
-              <SelectTrigger className="col-span-3">
-                <SelectValue placeholder="Select a property" />
-              </SelectTrigger>
-              <SelectContent>
-                {properties.map((prop) => (
-                  <SelectItem key={prop.id} value={prop.id}>
-                    {prop.address}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="submitter" className="text-right">
-              Submitter
-            </Label>
-            <Select value={submittedById} onValueChange={setSubmittedById}>
-              <SelectTrigger className="col-span-3">
-                <SelectValue placeholder="Select a user" />
-              </SelectTrigger>
-              <SelectContent>
-                {allUsers.map((user) => (
-                  <SelectItem key={user.id} value={user.id}>
-                    {user.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </div>
         </div>
         <DialogFooter>

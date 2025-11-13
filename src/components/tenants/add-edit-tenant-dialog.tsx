@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -106,7 +107,7 @@ export function AddEditTenantDialog({
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{tenant ? "Edit Tenant" : "Add New Tenant"}</DialogTitle>
           <DialogDescription>
@@ -115,125 +116,126 @@ export function AddEditTenantDialog({
               : "Fill in the details for the new tenant."}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="image-upload" className="text-right mb-2">
-              Tenant Avatar
-            </Label>
-            <div className="flex items-center justify-center w-full">
-              <label
-                htmlFor="image-upload"
-                className="flex flex-col items-center justify-center w-24 h-24 border-2 border-dashed rounded-full cursor-pointer bg-muted/50 hover:bg-muted"
-              >
-                {avatarPreview ? (
-                  <div className="relative w-full h-full">
-                    <Image
-                      src={avatarPreview}
-                      alt="Avatar preview"
-                      fill
-                      className="object-cover rounded-full"
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 py-4">
+            <div className="flex flex-col items-center md:items-start gap-4">
+                 <div className="space-y-2">
+                    <Label htmlFor="image-upload" className="text-center md:text-left block">
+                    Tenant Avatar
+                    </Label>
+                    <label
+                        htmlFor="image-upload-tenant"
+                        className="flex flex-col items-center justify-center w-24 h-24 border-2 border-dashed rounded-full cursor-pointer bg-muted/50 hover:bg-muted"
+                    >
+                        {avatarPreview ? (
+                        <div className="relative w-full h-full">
+                            <Image
+                            src={avatarPreview}
+                            alt="Avatar preview"
+                            fill
+                            className="object-cover rounded-full"
+                            />
+                        </div>
+                        ) : (
+                        <div className="flex flex-col items-center justify-center">
+                            <UploadCloud className="w-8 h-8 text-muted-foreground" />
+                        </div>
+                        )}
+                        <Input
+                        id="image-upload-tenant"
+                        type="file"
+                        className="hidden"
+                        accept="image/*"
+                        onChange={handleImageChange}
+                        />
+                    </label>
+                </div>
+                <div className="w-full space-y-2">
+                    <Label htmlFor="name">Full Name</Label>
+                    <Input
+                    id="name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="John Doe"
                     />
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                    <UploadCloud className="w-8 h-8 text-muted-foreground" />
-                  </div>
-                )}
-                <Input
-                  id="image-upload"
-                  type="file"
-                  className="hidden"
-                  accept="image/*"
-                  onChange={handleImageChange}
-                />
-              </label>
+                </div>
+
+                <div className="w-full space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="john.doe@example.com"
+                    />
+                </div>
             </div>
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="name">Full Name</Label>
-            <Input
-              id="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="John Doe"
-            />
-          </div>
+            <div className="space-y-4">
+                 <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                    <Label htmlFor="property">Property</Label>
+                    <Select value={propertyId} onValueChange={setPropertyId}>
+                        <SelectTrigger id="property">
+                        <SelectValue placeholder="Select a property" />
+                        </SelectTrigger>
+                        <SelectContent>
+                        {properties.map((prop) => (
+                            <SelectItem key={prop.id} value={prop.id}>
+                            {prop.name}
+                            </SelectItem>
+                        ))}
+                        </SelectContent>
+                    </Select>
+                    </div>
+                    <div className="space-y-2">
+                    <Label htmlFor="status">Status</Label>
+                    <Select
+                        value={status}
+                        onValueChange={(value) => setStatus(value as Tenant["status"])}
+                    >
+                        <SelectTrigger id="status">
+                        <SelectValue placeholder="Select a status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                        <SelectItem value="active">Active</SelectItem>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="vacated">Vacated</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    </div>
+                </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="john.doe@example.com"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="property">Property</Label>
-              <Select value={propertyId} onValueChange={setPropertyId}>
-                <SelectTrigger id="property">
-                  <SelectValue placeholder="Select a property" />
-                </SelectTrigger>
-                <SelectContent>
-                  {properties.map((prop) => (
-                    <SelectItem key={prop.id} value={prop.id}>
-                      {prop.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                <div className="space-y-2">
+                    <Label htmlFor="date">Rent Due Date</Label>
+                    <Popover>
+                    <PopoverTrigger asChild>
+                        <Button
+                        variant={"outline"}
+                        className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !rentDueDate && "text-muted-foreground"
+                        )}
+                        >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {rentDueDate ? (
+                            format(rentDueDate, "PPP")
+                        ) : (
+                            <span>Pick a date</span>
+                        )}
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                        <Calendar
+                        mode="single"
+                        selected={rentDueDate}
+                        onSelect={setRentDueDate}
+                        initialFocus
+                        />
+                    </PopoverContent>
+                    </Popover>
+                </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="status">Status</Label>
-              <Select
-                value={status}
-                onValueChange={(value) => setStatus(value as Tenant["status"])}
-              >
-                <SelectTrigger id="status">
-                  <SelectValue placeholder="Select a status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="vacated">Vacated</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="date">Rent Due Date</Label>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant={"outline"}
-                  className={cn(
-                    "w-full justify-start text-left font-normal",
-                    !rentDueDate && "text-muted-foreground"
-                  )}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {rentDueDate ? (
-                    format(rentDueDate, "PPP")
-                  ) : (
-                    <span>Pick a date</span>
-                  )}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0">
-                <Calendar
-                  mode="single"
-                  selected={rentDueDate}
-                  onSelect={setRentDueDate}
-                  initialFocus
-                />
-              </PopoverContent>
-            </Popover>
-          </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setIsOpen(false)}>

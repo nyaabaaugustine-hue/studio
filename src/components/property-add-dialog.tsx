@@ -80,7 +80,7 @@ export function AddEditPropertyDialog({ property, onSave, isOpen, setIsOpen }: A
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{property ? "Edit Property" : "Add New Property"}</DialogTitle>
           <DialogDescription>
@@ -89,12 +89,12 @@ export function AddEditPropertyDialog({ property, onSave, isOpen, setIsOpen }: A
               : "Fill in the details for the new property."}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="image-upload" className="text-right mb-2">
-              Property Image
-            </Label>
-             <div className="flex items-center justify-center w-full">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 py-4">
+          <div className="space-y-4">
+            <div className="space-y-2">
+                <Label htmlFor="image-upload">
+                Property Image
+                </Label>
                 <label htmlFor="image-upload" className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-muted/50 hover:bg-muted">
                     {imagePreview ? (
                         <div className="relative w-full h-full">
@@ -104,71 +104,71 @@ export function AddEditPropertyDialog({ property, onSave, isOpen, setIsOpen }: A
                         <div className="flex flex-col items-center justify-center pt-5 pb-6">
                             <UploadCloud className="w-8 h-8 mb-2 text-muted-foreground" />
                             <p className="mb-1 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span></p>
-                            <p className="text-xs text-muted-foreground">SVG, PNG, JPG (MAX. 800x400px)</p>
+                            <p className="text-xs text-muted-foreground">PNG, JPG, etc.</p>
                         </div>
                     )}
                     <Input id="image-upload" type="file" className="hidden" accept="image/*" onChange={handleImageChange} />
                 </label>
             </div> 
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="name">
-              Property Name
-            </Label>
-            <Input
-              id="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., Sunnyvale Apartment"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="address">
-              Address
-            </Label>
-            <Input
-              id="address"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="123 Main St, Anytown, USA"
-            />
-          </div>
-          <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="rent">
-                Rent
+              <Label htmlFor="name">
+                Property Name
               </Label>
               <Input
-                id="rent"
-                type="number"
-                value={rent}
-                onChange={(e) => setRent(e.target.value === '' ? '' : Number(e.target.value))}
-                placeholder="1500"
+                id="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g., Sunnyvale Apartment"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="bedrooms">
-                Beds
+          </div>
+          <div className="space-y-4">
+             <div className="space-y-2">
+              <Label htmlFor="address">
+                Address
               </Label>
               <Input
-                id="bedrooms"
-                type="number"
-                value={bedrooms}
-                onChange={(e) => setBedrooms(Number(e.target.value))}
+                id="address"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="123 Main St, Anytown, USA"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="bathrooms">
-                Baths
-              </Label>
-              <Input
-                id="bathrooms"
-                type="number"
-                value={bathrooms}
-                onChange={(e) => setBathrooms(Number(e.target.value))}
-              />
+            <div className="grid grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="rent">
+                  Rent
+                </Label>
+                <Input
+                  id="rent"
+                  type="number"
+                  value={rent}
+                  onChange={(e) => setRent(e.target.value === '' ? '' : Number(e.target.value))}
+                  placeholder="1500"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="bedrooms">
+                  Beds
+                </Label>
+                <Input
+                  id="bedrooms"
+                  type="number"
+                  value={bedrooms}
+                  onChange={(e) => setBedrooms(Number(e.target.value))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="bathrooms">
+                  Baths
+                </Label>
+                <Input
+                  id="bathrooms"
+                  type="number"
+                  value={bathrooms}
+                  onChange={(e) => setBathrooms(Number(e.target.value))}
+                />
+              </div>
             </div>
           </div>
         </div>
