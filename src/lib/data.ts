@@ -39,7 +39,9 @@ export type MaintenanceRequest = {
   issue: string;
   description: string;
   dateReported: string;
+  updatedAt: string;
   status: 'pending' | 'in-progress' | 'resolved';
+  resolution?: string;
 };
 
 export type Message = {
@@ -85,9 +87,9 @@ export const payments: Payment[] = [
 ];
 
 export const maintenanceRequests: MaintenanceRequest[] = [
-  { id: 'm1', propertyId: 'p1', tenantId: 't1', issue: 'Leaky Faucet', description: 'The kitchen faucet has been dripping for two days.', dateReported: '2024-06-15', status: 'pending' },
-  { id: 'm2', propertyId: 'p2', tenantId: 't2', issue: 'Broken AC', description: 'The air conditioning unit is not turning on.', dateReported: '2024-06-20', status: 'in-progress' },
-  { id: 'm3', propertyId: 'p2', tenantId: 't2', issue: 'Window latch broken', description: 'The latch on the living room window is broken and it wont close properly.', dateReported: '2024-05-10', status: 'resolved' },
+  { id: 'm1', propertyId: 'p1', tenantId: 't1', issue: 'Leaky Faucet', description: 'The kitchen faucet has been dripping for two days.', dateReported: '2024-06-15', status: 'pending', updatedAt: '2024-06-15' },
+  { id: 'm2', propertyId: 'p2', tenantId: 't2', issue: 'Broken AC', description: 'The air conditioning unit is not turning on.', dateReported: '2024-06-20', status: 'in-progress', updatedAt: '2024-06-20' },
+  { id: 'm3', propertyId: 'p2', tenantId: 't2', issue: 'Window latch broken', description: 'The latch on the living room window is broken and it wont close properly.', dateReported: '2024-05-10', status: 'resolved', resolution: 'Replaced the broken latch.', updatedAt: '2024-05-10' },
 ];
 
 export const complaints: Complaint[] = [
