@@ -1,0 +1,247 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tenant, properties } from "@/lib/data";
+import { UploadCloud } from "lucide-react";
+import Image from "next/image";
+import { useState, ChangeEvent, useEffect } from "react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
+import { Calendar } from "../ui/calendar";
+import { cn } from "@/lib/utils";
+
+type AddEditTenantDialogProps = {
+  tenant?: Tenant | null;
+  children: React.ReactNode;
+  onSave: (tenant: Omit<Tenant, "id">, id?: string) => void;
+  isOpen: boolean;
+  setIsOpen: (isOpen: boolean) => void;
+};
+
+export function AddEditTenantDialog({
+  tenant,
+  children,
+  onSave,
+  isOpen,
+  setIsOpen,
+}: AddEditTenantDialogProps) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [propertyId, setPropertyId] = useState("");
+  const [status, setStatus] = useState<Tenant["status"]>("pending");
+  const [rentDueDate, setRentDueDate] = useState<Date | undefined>(new Date());
+  const [avatarUrl, setAvatarUrl] = useState("https://picsum.photos/seed/newtenant/100/100");
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen && tenant) {
+      setName(tenant.name);
+      setEmail(tenant.email);
+      setPropertyId(tenant.propertyId);
+      setStatus(tenant.status);
+      setRentDueDate(new Date(tenant.rentDueDate));
+      setAvatarUrl(tenant.avatarUrl);
+      setAvatarPreview(tenant.avatarUrl);
+    } else if (!isOpen) {
+      // Reset form when dialog is closed
+      setName("");
+      setEmail("");
+      setPropertyId("");
+      setStatus("pending");
+      setRentDueDate(new Date());
+      setAvatarUrl("https://picsum.photos/seed/newtenant/100/100");
+      setAvatarPreview(null);
+    }
+  }, [tenant, isOpen]);
+
+  const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = reader.result as string;
+        setAvatarUrl(result);
+        setAvatarPreview(result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSave = () => {
+    if (!name || !email || !propertyId || !rentDueDate) return;
+    onSave(
+      {
+        name,
+        email,
+        propertyId,
+        status,
+        rentDueDate: rentDueDate.toISOString(),
+        avatarUrl,
+        avatarHint: "new tenant",
+      },
+      tenant?.id
+    );
+    setIsOpen(false);
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{tenant ? "Edit Tenant" : "Add New Tenant"}</DialogTitle>
+          <DialogDescription>
+            {tenant
+              ? "Update the details of the tenant."
+              : "Fill in the details for the new tenant."}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="space-y-2">
+            <Label htmlFor="image-upload" className="text-right mb-2">
+              Tenant Avatar
+            </Label>
+            <div className="flex items-center justify-center w-full">
+              <label
+                htmlFor="image-upload"
+                className="flex flex-col items-center justify-center w-24 h-24 border-2 border-dashed rounded-full cursor-pointer bg-muted/50 hover:bg-muted"
+              >
+                {avatarPreview ? (
+                  <div className="relative w-full h-full">
+                    <Image
+                      src={avatarPreview}
+                      alt="Avatar preview"
+                      fill
+                      className="object-cover rounded-full"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                    <UploadCloud className="w-8 h-8 text-muted-foreground" />
+                  </div>
+                )}
+                <Input
+                  id="image-upload"
+                  type="file"
+                  className="hidden"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="name">Full Name</Label>
+            <Input
+              id="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="John Doe"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="john.doe@example.com"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="property">Property</Label>
+              <Select value={propertyId} onValueChange={setPropertyId}>
+                <SelectTrigger id="property">
+                  <SelectValue placeholder="Select a property" />
+                </SelectTrigger>
+                <SelectContent>
+                  {properties.map((prop) => (
+                    <SelectItem key={prop.id} value={prop.id}>
+                      {prop.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="status">Status</Label>
+              <Select
+                value={status}
+                onValueChange={(value) => setStatus(value as Tenant["status"])}
+              >
+                <SelectTrigger id="status">
+                  <SelectValue placeholder="Select a status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="vacated">Vacated</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="date">Rent Due Date</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant={"outline"}
+                  className={cn(
+                    "w-full justify-start text-left font-normal",
+                    !rentDueDate && "text-muted-foreground"
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {rentDueDate ? (
+                    format(rentDueDate, "PPP")
+                  ) : (
+                    <span>Pick a date</span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0">
+                <Calendar
+                  mode="single"
+                  selected={rentDueDate}
+                  onSelect={setRentDueDate}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setIsOpen(false)}>
+            Cancel
+          </Button>
+          <Button onClick={handleSave}>Save changes</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

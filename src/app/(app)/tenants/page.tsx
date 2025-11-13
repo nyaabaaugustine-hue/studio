@@ -1,6 +1,7 @@
-
+'use client';
 import Image from 'next/image';
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
+import { useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -27,19 +28,73 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { PageHeader } from '@/components/page-header';
-import { tenants, properties } from '@/lib/data';
+import { tenants as initialTenants, properties, type Tenant } from '@/lib/data';
+import { AddEditTenantDialog } from '@/components/tenants/add-edit-tenant-dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 export default function TenantsPage() {
+  const [tenants, setTenants] = useState<Tenant[]>(initialTenants);
+  const [editingTenant, setEditingTenant] = useState<Tenant | null>(null);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [tenantToDelete, setTenantToDelete] = useState<Tenant | null>(null);
+
+  const handleSaveTenant = (tenantData: Omit<Tenant, 'id'>, id?: string) => {
+    if (id) {
+      // Editing existing tenant
+      setTenants((prev) =>
+        prev.map((t) => (t.id === id ? { ...t, ...tenantData, id: t.id } : t))
+      );
+    } else {
+      // Adding new tenant
+      const newTenant = {
+        ...tenantData,
+        id: `t${tenants.length + 1}`,
+      };
+      setTenants((prev) => [newTenant, ...prev]);
+    }
+  };
+
+  const handleDeleteTenant = (id: string) => {
+    setTenants((prev) => prev.filter((t) => t.id !== id));
+    setTenantToDelete(null);
+  };
+
+  const openEditDialog = (tenant: Tenant) => {
+    setEditingTenant(tenant);
+    setIsAddDialogOpen(true);
+  };
+
+  const openAddDialog = () => {
+    setEditingTenant(null);
+    setIsAddDialogOpen(true);
+  };
+
   return (
     <>
       <PageHeader
         title="Tenants"
         description="Manage your tenants and their information."
       >
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Tenant
-        </Button>
+        <AddEditTenantDialog
+          isOpen={isAddDialogOpen}
+          setIsOpen={setIsAddDialogOpen}
+          onSave={handleSaveTenant}
+          tenant={editingTenant}
+        >
+          <Button onClick={openAddDialog}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Tenant
+          </Button>
+        </AddEditTenantDialog>
       </PageHeader>
       <Card>
         <CardHeader>
@@ -91,9 +146,15 @@ export default function TenantsPage() {
                       </div>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
-                      <Badge 
-                        variant={tenant.status === 'active' ? 'default' : 'secondary'}
-                        className={tenant.status === 'active' ? 'bg-green-700/20 text-green-400 border-green-700/30' : ''}
+                      <Badge
+                        variant={
+                          tenant.status === 'active' ? 'default' : 'secondary'
+                        }
+                        className={
+                          tenant.status === 'active'
+                            ? 'bg-green-700/20 text-green-400 border-green-700/30'
+                            : ''
+                        }
                       >
                         {tenant.status}
                       </Badge>
@@ -115,9 +176,16 @@ export default function TenantsPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem>Edit</DropdownMenuItem>
+                          <DropdownMenuItem
+                            onSelect={() => openEditDialog(tenant)}
+                          >
+                            Edit
+                          </DropdownMenuItem>
                           <DropdownMenuItem>View Details</DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive">
+                          <DropdownMenuItem
+                            onSelect={() => setTenantToDelete(tenant)}
+                            className="text-destructive"
+                          >
                             Delete
                           </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -130,6 +198,31 @@ export default function TenantsPage() {
           </Table>
         </CardContent>
       </Card>
+      <AlertDialog
+        open={!!tenantToDelete}
+        onOpenChange={() => setTenantToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the
+              tenant and remove their data from our servers.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() =>
+                tenantToDelete && handleDeleteTenant(tenantToDelete.id)
+              }
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
