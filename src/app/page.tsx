@@ -13,14 +13,12 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useAuth } from '@/hooks/use-auth';
-import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Terminal } from 'lucide-react';
 
 export default function LoginPage() {
-  const { login } = useAuth();
   const router = useRouter();
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('password');
@@ -28,8 +26,8 @@ export default function LoginPage() {
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    const success = login(username, password);
-    if (success) {
+    // Dummy login logic for demonstration
+    if (username === 'admin' && password === 'password') {
       router.push('/dashboard');
     } else {
       setError('Invalid username or password. Please try again.');
@@ -94,7 +92,7 @@ export default function LoginPage() {
                   required
                   className="pl-10"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => setPassword(e.targe.value)}
                 />
               </div>
             </div>

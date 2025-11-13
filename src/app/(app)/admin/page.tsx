@@ -50,11 +50,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { ProtectedRoute } from '@/components/protected-route';
 
 type UserWithRole = (Omit<Tenant, 'role'> | typeof initialLandlord) & { role: 'Admin' | 'Tenant', username?: string };
 
-function AdminPageComponent() {
+export default function AdminPage() {
   const [landlord, setLandlord] = useState(initialLandlord);
   const [tenants, setTenants] = useState<Tenant[]>(initialTenants);
 
@@ -304,13 +303,3 @@ function AdminPageComponent() {
     </>
   );
 }
-
-export default function AdminPage() {
-    return (
-        <ProtectedRoute allowedRoles={['Admin']}>
-            <AdminPageComponent />
-        </ProtectedRoute>
-    )
-}
-
-    

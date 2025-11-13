@@ -29,7 +29,7 @@ import {
   SidebarMenuAction,
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { useAuth } from '@/hooks/use-auth';
+import { landlord } from '@/lib/data';
 
 const menuItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -45,7 +45,6 @@ const menuItems = [
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
 
   return (
     <Sidebar>
@@ -59,9 +58,6 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarMenu>
           {menuItems.map((item) => {
-            if (item.adminOnly && user?.role !== 'Admin') {
-                return null;
-            }
             return (
                 <SidebarMenuItem key={item.label}>
                 <Link href={item.href}>
@@ -95,20 +91,18 @@ export function AppSidebar() {
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton tooltip="Profile" className="justify-start">
-              {user && (
-                <>
-                    <Avatar className="size-7">
-                        <AvatarImage src={user.avatarUrl} alt={user.name} />
-                        <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex flex-col">
-                        <span className="text-sm font-semibold">{user.name}</span>
-                        <span className="text-xs text-muted-foreground">{user.email}</span>
-                    </div>
-                </>
-              )}
+              <>
+                  <Avatar className="size-7">
+                      <AvatarImage src={landlord.avatarUrl} alt={landlord.name} />
+                      <AvatarFallback>{landlord.name.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <div className="flex flex-col">
+                      <span className="text-sm font-semibold">{landlord.name}</span>
+                      <span className="text-xs text-muted-foreground">{landlord.email}</span>
+                  </div>
+              </>
             </SidebarMenuButton>
-              <Link href="/" onClick={logout} className='absolute right-0 top-0 h-full flex items-center'>
+              <Link href="/" className='absolute right-0 top-0 h-full flex items-center'>
                 <SidebarMenuAction tooltip="Logout" >
                   <LogOut />
                 </SidebarMenuAction>
