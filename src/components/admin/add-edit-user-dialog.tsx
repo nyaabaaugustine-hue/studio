@@ -200,7 +200,6 @@ export function AddEditUserDialog({
                 <Select
                     value={role}
                     onValueChange={(value) => setRole(value as "Tenant" | "Admin")}
-                    disabled={!!user} // Disable role change on edit for simplicity
                 >
                     <SelectTrigger id="role">
                     <SelectValue placeholder="Select a role" />
