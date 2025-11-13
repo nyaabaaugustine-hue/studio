@@ -12,10 +12,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Property } from "@/lib/data";
-import { PlusCircle } from "lucide-react";
-import { useState } from "react";
+import { UploadCloud } from "lucide-react";
+import Image from "next/image";
+import { useState, ChangeEvent } from "react";
 
 type AddEditPropertyDialogProps = {
   property?: Property | null;
@@ -29,7 +29,22 @@ export function AddEditPropertyDialog({ property, children, onSave }: AddEditPro
   const [rent, setRent] = useState<number | ''>(property?.rent || '');
   const [bedrooms, setBedrooms] = useState(property?.bedrooms || 1);
   const [bathrooms, setBathrooms] = useState(property?.bathrooms || 1);
-  const [imageUrl] = useState(property?.imageUrl || "https://picsum.photos/seed/newprop/800/600");
+  const [imageUrl, setImageUrl] = useState(property?.imageUrl || "https://picsum.photos/seed/newprop/800/600");
+  const [imagePreview, setImagePreview] = useState<string | null>(property?.imageUrl || null);
+
+
+  const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = reader.result as string;
+        setImageUrl(result);
+        setImagePreview(result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const handleSave = () => {
     if (rent === '') return;
@@ -40,12 +55,14 @@ export function AddEditPropertyDialog({ property, children, onSave }: AddEditPro
     setRent('');
     setBedrooms(1);
     setBathrooms(1);
+    setImagePreview(null);
+    setImageUrl("https://picsum.photos/seed/newprop/800/600");
   };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{property ? "Edit Property" : "Add New Property"}</DialogTitle>
           <DialogDescription>
@@ -55,54 +72,74 @@ export function AddEditPropertyDialog({ property, children, onSave }: AddEditPro
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="address" className="text-right">
+          <div className="space-y-2">
+            <Label htmlFor="image-upload" className="text-right mb-2">
+              Property Image
+            </Label>
+             <div className="flex items-center justify-center w-full">
+                <label htmlFor="image-upload" className="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed rounded-lg cursor-pointer bg-muted/50 hover:bg-muted">
+                    {imagePreview ? (
+                        <div className="relative w-full h-full">
+                            <Image src={imagePreview} alt="Property preview" fill className="object-contain rounded-lg" />
+                        </div>
+                    ) : (
+                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                            <UploadCloud className="w-8 h-8 mb-4 text-muted-foreground" />
+                            <p className="mb-2 text-sm text-muted-foreground"><span className="font-semibold">Click to upload</span> or drag and drop</p>
+                            <p className="text-xs text-muted-foreground">SVG, PNG, JPG or GIF (MAX. 800x400px)</p>
+                        </div>
+                    )}
+                    <Input id="image-upload" type="file" className="hidden" accept="image/*" onChange={handleImageChange} />
+                </label>
+            </div> 
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="address">
               Address
             </Label>
             <Input
               id="address"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="col-span-3"
               placeholder="123 Main St, Anytown, USA"
             />
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="rent" className="text-right">
-              Rent
-            </Label>
-            <Input
-              id="rent"
-              type="number"
-              value={rent}
-              onChange={(e) => setRent(e.target.value === '' ? '' : Number(e.target.value))}
-              className="col-span-3"
-              placeholder="1500"
-            />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="bedrooms" className="text-right">
-              Bedrooms
-            </Label>
-            <Input
-              id="bedrooms"
-              type="number"
-              value={bedrooms}
-              onChange={(e) => setBedrooms(Number(e.target.value))}
-              className="col-span-3"
-            />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="bathrooms" className="text-right">
-              Bathrooms
-            </Label>
-            <Input
-              id="bathrooms"
-              type="number"
-              value={bathrooms}
-              onChange={(e) => setBathrooms(Number(e.target.value))}
-              className="col-span-3"
-            />
+          <div className="grid grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="rent">
+                Rent
+              </Label>
+              <Input
+                id="rent"
+                type="number"
+                value={rent}
+                onChange={(e) => setRent(e.target.value === '' ? '' : Number(e.target.value))}
+                placeholder="1500"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="bedrooms">
+                Beds
+              </Label>
+              <Input
+                id="bedrooms"
+                type="number"
+                value={bedrooms}
+                onChange={(e) => setBedrooms(Number(e.target.value))}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="bathrooms">
+                Baths
+              </Label>
+              <Input
+                id="bathrooms"
+                type="number"
+                value={bathrooms}
+                onChange={(e) => setBathrooms(Number(e.target.value))}
+              />
+            </div>
           </div>
         </div>
         <DialogFooter>
