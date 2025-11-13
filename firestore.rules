@@ -6,6 +6,9 @@ service cloud.firestore {
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
+    function isAdmin() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+    }
 
     // Users can read their own profile.
     match /users/{userId} {
@@ -19,7 +22,11 @@ service cloud.firestore {
     }
 
     match /tenants/{tenantId} {
-      allow read, write: if isOwner(tenantId);
+      // Admins can read any tenant document.
+      // Tenants can read/write their own document.
+      allow read, write: if isOwner(tenantId) || isAdmin();
+      // Admins can list all tenants
+      allow list: if isAdmin();
     }
 
     match /landlords/{landlordId}/properties/{propertyId} {
