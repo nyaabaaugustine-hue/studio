@@ -1,0 +1,91 @@
+export type Property = {
+  id: string;
+  address: string;
+  rent: number;
+  bedrooms: number;
+  bathrooms: number;
+  imageUrl: string;
+  imageHint: string;
+  tenantId?: string;
+};
+
+export type Tenant = {
+  id: string;
+  name: string;
+  email: string;
+  propertyId: string;
+  status: 'active' | 'pending' | 'vacated';
+  rentDueDate: string;
+  avatarUrl: string;
+  avatarHint: string;
+};
+
+export type Payment = {
+  id: string;
+  tenantId: string;
+  amount: number;
+  date: string;
+  status: 'paid' | 'due' | 'overdue';
+};
+
+export type MaintenanceRequest = {
+  id: string;
+  propertyId: string;
+  tenantId: string;
+  issue: string;
+  description: string;
+  dateReported: string;
+  status: 'pending' | 'in-progress' | 'resolved';
+};
+
+export type Message = {
+    id: string;
+    senderId: string;
+    receiverId: string;
+    text: string;
+    timestamp: string;
+    read: boolean;
+};
+
+export const properties: Property[] = [
+  { id: 'p1', address: '123 Maple St, Springfield', rent: 1200, bedrooms: 2, bathrooms: 1, imageUrl: 'https://picsum.photos/seed/prop1/800/600', imageHint: "modern apartment", tenantId: 't1' },
+  { id: 'p2', address: '456 Oak Ave, Shelbyville', rent: 1550, bedrooms: 3, bathrooms: 2, imageUrl: 'https://picsum.photos/seed/prop2/800/600', imageHint: "suburban house", tenantId: 't2' },
+  { id: 'p3', address: '789 Pine Ln, Capital City', rent: 950, bedrooms: 1, bathrooms: 1, imageUrl: 'https://picsum.photos/seed/prop3/800/600', imageHint: "studio loft", tenantId: 't3' },
+  { id: 'p4', address: '101 Elm Ct, Ogdenville', rent: 2100, bedrooms: 4, bathrooms: 2.5, imageUrl: 'https://picsum.photos/seed/prop4/800/600', imageHint: "family home" },
+];
+
+export const tenants: Tenant[] = [
+  { id: 't1', name: 'John Doe', email: 'john.doe@email.com', propertyId: 'p1', status: 'active', rentDueDate: '2024-07-01', avatarUrl: 'https://picsum.photos/seed/tenant1/100/100', avatarHint: "man portrait" },
+  { id: 't2', name: 'Jane Smith', email: 'jane.smith@email.com', propertyId: 'p2', status: 'active', rentDueDate: '2024-07-01', avatarUrl: 'https://picsum.photos/seed/tenant2/100/100', avatarHint: "woman portrait" },
+  { id: 't3', name: 'Mike Johnson', email: 'mike.j@email.com', propertyId: 'p3', status: 'pending', rentDueDate: '2024-07-05', avatarUrl: 'https://picsum.photos/seed/tenant3/100/100', avatarHint: "man profile" },
+  { id: 't4', name: 'Emily Davis', email: 'emily.d@email.com', propertyId: 'p4', status: 'active', rentDueDate: '2024-07-01', avatarUrl: 'https://picsum.photos/seed/tenant4/100/100', avatarHint: "woman profile" },
+];
+
+export const payments: Payment[] = [
+  { id: 'pay1', tenantId: 't1', amount: 1200, date: '2024-06-01', status: 'paid' },
+  { id: 'pay2', tenantId: 't2', amount: 1550, date: '2024-06-01', status: 'paid' },
+  { id: 'pay3', tenantId: 't1', amount: 1200, date: '2024-07-01', status: 'due' },
+  { id: 'pay4', tenantId: 't3', amount: 950, date: '2024-06-05', status: 'overdue' },
+];
+
+export const maintenanceRequests: MaintenanceRequest[] = [
+  { id: 'm1', propertyId: 'p1', tenantId: 't1', issue: 'Leaky Faucet', description: 'The kitchen faucet has been dripping for two days.', dateReported: '2024-06-15', status: 'pending' },
+  { id: 'm2', propertyId: 'p2', tenantId: 't2', issue: 'Broken AC', description: 'The air conditioning unit is not turning on.', dateReported: '2024-06-20', status: 'in-progress' },
+  { id: 'm3', propertyId: 'p2', tenantId: 't2', issue: 'Window latch broken', description: 'The latch on the living room window is broken and it wont close properly.', dateReported: '2024-05-10', status: 'resolved' },
+];
+
+export const messages: Message[] = [
+    { id: 'msg1', senderId: 't1', receiverId: 'landlord', text: 'Hi, I reported a leaky faucet a few days ago, any update on when it can be fixed?', timestamp: '2024-06-18T10:00:00Z', read: true },
+    { id: 'msg2', senderId: 'landlord', receiverId: 't1', text: 'Hi John, yes, the plumber is scheduled to come tomorrow morning at 10 AM. Will that work for you?', timestamp: '2024-06-18T10:05:00Z', read: true },
+    { id: 'msg3', senderId: 't1', receiverId: 'landlord', text: 'Yes, that works perfectly. Thank you!', timestamp: '2024-06-18T10:06:00Z', read: false },
+    { id: 'msg4', senderId: 't2', receiverId: 'landlord', text: 'The AC is still not working, it is getting very hot.', timestamp: '2024-06-22T14:00:00Z', read: true },
+    { id: 'msg5', senderId: 'landlord', receiverId: 't2', text: 'Hi Jane, I apologize for the delay. The technician is waiting for a part that should arrive today. I will let you know as soon as I have an update.', timestamp: '2024-06-22T14:10:00Z', read: false },
+]
+
+export const landlord = {
+    id: 'landlord',
+    name: 'Landlord',
+    email: 'landlord@rentease.com',
+    avatarUrl: 'https://picsum.photos/seed/landlord/100/100',
+    avatarHint: 'professional man'
+}

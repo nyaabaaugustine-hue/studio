@@ -1,0 +1,173 @@
+'use client';
+import { useFormState, useFormStatus } from 'react-dom';
+import { useEffect, useState } from 'react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { tenants, properties, landlord } from '@/lib/data';
+import { generateReminderAction } from '@/app/actions/notification';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import { Bot, Clipboard, ClipboardCheck, Terminal } from 'lucide-react';
+
+const initialState = {
+  message: '',
+};
+
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" disabled={pending}>
+       <Bot className="mr-2 h-4 w-4" />
+      {pending ? 'Generating...' : 'Generate Reminder'}
+    </Button>
+  );
+}
+
+export function ReminderForm() {
+  const [state, formAction] = useFormState(generateReminderAction, initialState);
+  const [selectedTenantId, setSelectedTenantId] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const selectedTenant = tenants.find((t) => t.id === selectedTenantId);
+  const selectedProperty = properties.find(
+    (p) => p.id === selectedTenant?.propertyId
+  );
+
+  const handleCopyToClipboard = () => {
+    if (state.reminder) {
+      navigator.clipboard.writeText(state.reminder);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  return (
+    <div className="grid md:grid-cols-2 gap-8">
+      <Card>
+        <CardHeader>
+          <CardTitle>Generate Rent Reminder</CardTitle>
+          <CardDescription>
+            Select a tenant to generate a personalized rent reminder using AI.
+          </CardDescription>
+        </CardHeader>
+        <form action={formAction}>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="tenant">Tenant</Label>
+              <Select
+                name="tenantName"
+                onValueChange={setSelectedTenantId}
+                required
+              >
+                <SelectTrigger id="tenant">
+                  <SelectValue placeholder="Select a tenant" />
+                </SelectTrigger>
+                <SelectContent>
+                  {tenants.map((tenant) => (
+                    <SelectItem key={tenant.id} value={tenant.name}>
+                      {tenant.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="propertyName">Property</Label>
+              <Input
+                id="propertyName"
+                name="propertyName"
+                value={selectedProperty?.address || ''}
+                readOnly
+                placeholder="Property address"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                <Label htmlFor="rentAmount">Rent Amount</Label>
+                <Input
+                    id="rentAmount"
+                    name="rentAmount"
+                    type="number"
+                    value={selectedProperty?.rent || ''}
+                    readOnly
+                />
+                </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="dueDate">Due Date</Label>
+                    <Input id="dueDate" name="dueDate" type="date" required defaultValue={new Date().toISOString().split('T')[0]}/>
+                </div>
+            </div>
+             <div className="space-y-2">
+                <Label htmlFor="landlordName">Landlord Name</Label>
+                <Input id="landlordName" name="landlordName" defaultValue={landlord.name} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="paymentMethods">Payment Methods</Label>
+              <Textarea
+                id="paymentMethods"
+                name="paymentMethods"
+                placeholder="e.g., Bank transfer to account #12345, Online portal at..."
+                required
+                defaultValue="Online portal payment at www.rentease.com/pay."
+              />
+            </div>
+          </CardContent>
+          <CardFooter>
+            <SubmitButton />
+          </CardFooter>
+        </form>
+      </Card>
+      <div className="space-y-4">
+        {state.issues && (
+            <Alert variant="destructive">
+                <Terminal className="h-4 w-4" />
+                <AlertTitle>Error</AlertTitle>
+                <AlertDescription>
+                   {state.issues.join(', ')}
+                </AlertDescription>
+            </Alert>
+        )}
+        <Card className="min-h-[300px] flex flex-col">
+          <CardHeader>
+            <CardTitle>Generated Message</CardTitle>
+            <CardDescription>
+              Review the AI-generated message below. Copy it to send to your tenant.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex-1">
+            {state.reminder ? (
+              <div className="relative">
+                <p className="text-sm whitespace-pre-wrap bg-muted p-4 rounded-md">
+                    {state.reminder}
+                </p>
+                <Button variant="ghost" size="icon" className="absolute top-2 right-2" onClick={handleCopyToClipboard}>
+                    {copied ? <ClipboardCheck className="h-4 w-4" /> : <Clipboard className="h-4 w-4" />}
+                </Button>
+              </div>
+            ) : (
+              <div className="flex items-center justify-center h-full text-muted-foreground">
+                <p>Your generated message will appear here.</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
