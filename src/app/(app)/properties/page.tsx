@@ -15,6 +15,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
@@ -24,16 +25,50 @@ import { properties as initialProperties, tenants } from '@/lib/data';
 import { useState } from 'react';
 import type { Property } from '@/lib/data';
 import { AddEditPropertyDialog } from '@/components/property-add-dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 export default function PropertiesPage() {
     const [properties, setProperties] = useState<Property[]>(initialProperties);
+    const [editingProperty, setEditingProperty] = useState<Property | null>(null);
+    const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+    const [propertyToDelete, setPropertyToDelete] = useState<Property | null>(null);
 
-    const handleSaveProperty = (newPropertyData: Omit<Property, "id">) => {
-        const newProperty = {
-            ...newPropertyData,
-            id: `p${properties.length + 1}`
+    const handleSaveProperty = (propertyData: Omit<Property, "id">, id?: string) => {
+        if (id) {
+            // Editing existing property
+            setProperties(prev => prev.map(p => p.id === id ? { ...p, ...propertyData } : p));
+        } else {
+            // Adding new property
+            const newProperty = {
+                ...propertyData,
+                id: `p${properties.length + 1}`
+            }
+            setProperties(prev => [newProperty, ...prev]);
         }
-        setProperties(prev => [...prev, newProperty]);
+    }
+
+    const handleDeleteProperty = (id: string) => {
+        setProperties(prev => prev.filter(p => p.id !== id));
+        setPropertyToDelete(null);
+    };
+
+    const openEditDialog = (property: Property) => {
+        setEditingProperty(property);
+        setIsAddDialogOpen(true);
+    };
+    
+    const openAddDialog = () => {
+        setEditingProperty(null);
+        setIsAddDialogOpen(true);
     }
 
   return (
@@ -42,8 +77,13 @@ export default function PropertiesPage() {
         title="Properties"
         description="View and manage all your properties."
       >
-        <AddEditPropertyDialog onSave={handleSaveProperty}>
-            <Button>
+        <AddEditPropertyDialog 
+            isOpen={isAddDialogOpen}
+            setIsOpen={setIsAddDialogOpen}
+            onSave={handleSaveProperty}
+            property={editingProperty}
+        >
+            <Button onClick={openAddDialog}>
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Add Property
             </Button>
@@ -104,9 +144,12 @@ export default function PropertiesPage() {
                     </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                    <DropdownMenuItem>Edit</DropdownMenuItem>
-                    <DropdownMenuItem>Delete</DropdownMenuItem>
+                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuItem onSelect={() => openEditDialog(property)}>Edit</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onSelect={() => setPropertyToDelete(property)} className="text-destructive">
+                            Delete
+                        </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
               </CardFooter>
@@ -114,6 +157,26 @@ export default function PropertiesPage() {
           );
         })}
       </div>
+      <AlertDialog open={!!propertyToDelete} onOpenChange={() => setPropertyToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the
+              property and remove its data from our servers.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => propertyToDelete && handleDeleteProperty(propertyToDelete.id)}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

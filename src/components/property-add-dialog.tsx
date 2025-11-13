@@ -15,22 +15,42 @@ import { Label } from "@/components/ui/label";
 import { Property } from "@/lib/data";
 import { UploadCloud } from "lucide-react";
 import Image from "next/image";
-import { useState, ChangeEvent } from "react";
+import { useState, ChangeEvent, useEffect } from "react";
 
 type AddEditPropertyDialogProps = {
   property?: Property | null;
   children: React.ReactNode;
-  onSave: (property: Omit<Property, "id">) => void;
+  onSave: (property: Omit<Property, "id">, id?: string) => void;
+  isOpen: boolean;
+  setIsOpen: (isOpen: boolean) => void;
 };
 
-export function AddEditPropertyDialog({ property, children, onSave }: AddEditPropertyDialogProps) {
-  const [open, setOpen] = useState(false);
-  const [address, setAddress] = useState(property?.address || "");
-  const [rent, setRent] = useState<number | ''>(property?.rent || '');
-  const [bedrooms, setBedrooms] = useState(property?.bedrooms || 1);
-  const [bathrooms, setBathrooms] = useState(property?.bathrooms || 1);
-  const [imageUrl, setImageUrl] = useState(property?.imageUrl || "https://picsum.photos/seed/newprop/800/600");
-  const [imagePreview, setImagePreview] = useState<string | null>(property?.imageUrl || null);
+export function AddEditPropertyDialog({ property, children, onSave, isOpen, setIsOpen }: AddEditPropertyDialogProps) {
+  const [address, setAddress] = useState("");
+  const [rent, setRent] = useState<number | ''>('');
+  const [bedrooms, setBedrooms] = useState(1);
+  const [bathrooms, setBathrooms] = useState(1);
+  const [imageUrl, setImageUrl] = useState("https://picsum.photos/seed/newprop/800/600");
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen && property) {
+        setAddress(property.address);
+        setRent(property.rent);
+        setBedrooms(property.bedrooms);
+        setBathrooms(property.bathrooms);
+        setImageUrl(property.imageUrl);
+        setImagePreview(property.imageUrl);
+    } else if (!isOpen) {
+        // Reset form when dialog is closed
+        setAddress('');
+        setRent('');
+        setBedrooms(1);
+        setBathrooms(1);
+        setImageUrl("https://picsum.photos/seed/newprop/800/600");
+        setImagePreview(null);
+    }
+  }, [property, isOpen])
 
 
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -48,19 +68,12 @@ export function AddEditPropertyDialog({ property, children, onSave }: AddEditPro
 
   const handleSave = () => {
     if (rent === '') return;
-    onSave({ address, rent: Number(rent), bedrooms, bathrooms, imageUrl, imageHint: 'new property' });
-    setOpen(false);
-    // Reset form
-    setAddress('');
-    setRent('');
-    setBedrooms(1);
-    setBathrooms(1);
-    setImagePreview(null);
-    setImageUrl("https://picsum.photos/seed/newprop/800/600");
+    onSave({ address, rent: Number(rent), bedrooms, bathrooms, imageUrl, imageHint: 'new property' }, property?.id);
+    setIsOpen(false);
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
@@ -143,7 +156,7 @@ export function AddEditPropertyDialog({ property, children, onSave }: AddEditPro
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
           <Button onClick={handleSave}>Save changes</Button>
         </DialogFooter>
       </DialogContent>
