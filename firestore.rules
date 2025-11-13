@@ -12,9 +12,9 @@ service cloud.firestore {
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
     }
 
-    // Users can read their own profile. Admins can read any profile.
+    // Users can read/write their own profile. Admins can read any profile.
     match /users/{userId} {
-      allow get: if isOwner(userId) || isAdmin();
+      allow read, write: if isOwner(userId) || isAdmin();
       // Admins can list all users.
       allow list: if isAdmin();
       // Public user creation for this example. In production, this would be more restricted.
@@ -54,7 +54,13 @@ service cloud.firestore {
 
     match /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/payments/{paymentId} {
       allow read, write: if isOwner(landlordId) || isAdmin();
-      allow list, get: if get(/databases/$(database)/documents/tenants/$(request.auth.uid)).data.landlordId == landlordId || isAdmin();
+    }
+
+    match /{path=**}/payments/{paymentId} {
+      allow list: if isAdmin() || (request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Landlord' && get(/databases/$(database)/documents/users/$(request.auth.uid)).id == resource.data.landlordId) || (request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Tenant' && get(/databases/$(database)/documents/users/$(request.auth.uid)).id == resource.data.tenantId);
+    }
+    match /{path=**}/maintenanceRequests/{maintenanceRequestId} {
+      allow list: if isAdmin() || (request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Landlord' && get(/databases/$(database)/documents/users/$(request.auth.uid)).id == resource.data.landlordId) || (request.auth != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Tenant' && get(/databases/$(database)/documents/users/$(request.auth.uid)).id == resource.data.tenantId);
     }
 
     match /landlords/{landlordId}/properties/{propertyId}/tenantProperties/{tenantPropertyId}/maintenanceRequests/{maintenanceRequestId} {
@@ -68,3 +74,5 @@ service cloud.firestore {
     }
   }
 }
+
+    

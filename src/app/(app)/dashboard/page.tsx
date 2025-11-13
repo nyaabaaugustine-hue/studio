@@ -46,9 +46,10 @@ export default function DashboardPage() {
 
   const paymentsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
+    // Admin can't query all payments without more specific rules, so we return null for now.
     if (user.role === 'Admin') return collectionGroup(firestore, 'payments');
     if (user.role === 'Landlord') return query(collectionGroup(firestore, 'payments'), where('landlordId', '==', user.id));
-    if (user.role === 'Tenant' && user.propertyId && user.landlordId) {
+    if (user.role === 'Tenant') {
        return query(
           collectionGroup(firestore, 'payments'),
           where('tenantId', '==', user.id)
@@ -59,9 +60,9 @@ export default function DashboardPage() {
 
   const maintenanceRequestsQuery = useMemoFirebase(() => {
     if (!firestore || !user) return null;
-    if (user.role === 'Admin') return collectionGroup(firestore, 'maintenanceRequests');
+     if (user.role === 'Admin') return collectionGroup(firestore, 'maintenanceRequests');
     if (user.role === 'Landlord') return query(collectionGroup(firestore, 'maintenanceRequests'), where('landlordId', '==', user.id));
-     if (user.role === 'Tenant' && user.propertyId && user.landlordId) {
+     if (user.role === 'Tenant') {
         return query(
           collectionGroup(firestore, 'maintenanceRequests'),
           where('tenantId', '==', user.id)
@@ -285,3 +286,5 @@ export default function DashboardPage() {
     </>
   );
 }
+
+    
