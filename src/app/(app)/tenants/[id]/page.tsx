@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useParams } from 'next/navigation';
@@ -8,10 +9,12 @@ import {
   properties,
   payments,
   maintenanceRequests,
+  complaints,
   type Tenant,
   type Property,
   type Payment,
   type MaintenanceRequest,
+  type Complaint
 } from '@/lib/data';
 import { PageHeader } from '@/components/page-header';
 import {
@@ -31,6 +34,7 @@ import {
   DollarSign,
   Wrench,
   CircleUser,
+  ShieldAlert,
 } from 'lucide-react';
 import {
   Table,
@@ -57,6 +61,8 @@ export default function TenantDetailPage() {
   const tenantMaintenanceRequests = maintenanceRequests.filter(
     (m) => m.tenantId === tenant.id
   );
+  const tenantComplaints = complaints.filter(c => c.submittedById === tenant.id);
+
   const rentBalance = tenantPayments
     .filter((p) => p.status === 'overdue')
     .reduce((acc, p) => acc + p.amount, 0);
@@ -236,6 +242,54 @@ export default function TenantDetailPage() {
                             }
                         >
                           {req.status}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+          
+           <Card>
+            <CardHeader>
+              <CardTitle>Complaints History</CardTitle>
+              <CardDescription>
+                Recent complaints from this tenant.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Title</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {tenantComplaints.slice(0, 5).map((complaint) => (
+                    <TableRow key={complaint.id}>
+                      <TableCell>
+                        {new Date(complaint.createdAt).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell>{complaint.title}</TableCell>
+                      <TableCell>
+                       <Badge
+                            variant={
+                            complaint.status === 'resolved'
+                                ? 'default'
+                                : complaint.status === 'pending'
+                                ? 'destructive'
+                                : 'secondary'
+                            }
+                            className={
+                            complaint.status === 'resolved'
+                                ? 'bg-green-700/20 text-green-400 border-green-700/30'
+                                : ''
+                            }
+                        >
+                          {complaint.status}
                         </Badge>
                       </TableCell>
                     </TableRow>
