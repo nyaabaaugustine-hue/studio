@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tenant, Property } from "@/lib/data";
+import { Tenant, Property, properties } from "@/lib/data";
 import { UploadCloud } from "lucide-react";
 import Image from "next/image";
 import { useState, ChangeEvent, useEffect } from "react";
@@ -28,9 +28,6 @@ import { CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import { Calendar } from "../ui/calendar";
 import { cn } from "@/lib/utils";
-import { useAuth } from "@/hooks/use-auth";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, query, where } from "firebase/firestore";
 
 type AddEditTenantDialogProps = {
   tenant?: Tenant | null;
@@ -45,9 +42,6 @@ export function AddEditTenantDialog({
   isOpen,
   setIsOpen,
 }: AddEditTenantDialogProps) {
-  const { user } = useAuth();
-  const firestore = useFirestore();
-
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [propertyId, setPropertyId] = useState("");
@@ -55,16 +49,6 @@ export function AddEditTenantDialog({
   const [rentDueDate, setRentDueDate] = useState<Date | undefined>(new Date());
   const [avatarUrl, setAvatarUrl] = useState("https://picsum.photos/seed/newtenant/100/100");
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-
-  const propertiesQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    if (user.role === 'Landlord') {
-      return query(collection(firestore, 'properties'), where('landlordId', '==', user.id));
-    }
-    return collection(firestore, 'properties');
-  }, [firestore, user]);
-
-  const { data: properties } = useCollection<Property>(propertiesQuery as any);
 
   useEffect(() => {
     if (isOpen && tenant) {
@@ -105,13 +89,10 @@ export function AddEditTenantDialog({
   };
 
   const handleSave = () => {
-    if (!name || !email || !propertyId || !rentDueDate || !user || user.role === 'Tenant') return;
-    const selectedProperty = properties?.find(p => p.id === propertyId);
-    
-    if (!selectedProperty) {
-        console.error("Selected property not found");
-        return;
-    }
+    if (!name || !email || !propertyId || !rentDueDate) return;
+
+    const selectedProperty = properties.find(p => p.id === propertyId);
+    if (!selectedProperty) return;
 
     onSave(
       {
@@ -204,7 +185,7 @@ export function AddEditTenantDialog({
                         <SelectValue placeholder="Select a property" />
                         </SelectTrigger>
                         <SelectContent>
-                        {properties?.map((prop) => (
+                        {properties.map((prop) => (
                             <SelectItem key={prop.id} value={prop.id}>
                             {prop.name}
                             </SelectItem>
@@ -269,4 +250,3 @@ export function AddEditTenantDialog({
     </Dialog>
   );
 }
-

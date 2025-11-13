@@ -32,10 +32,10 @@ export default function LoginPage() {
     }
   }, [user, router]);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    const success = await login(email, password);
+    const success = login(email, password);
     if (success) {
       router.push('/dashboard');
     } else {

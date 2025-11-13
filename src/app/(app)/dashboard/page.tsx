@@ -18,108 +18,44 @@ import {
 } from '@/components/ui/card';
 import { PageHeader } from '@/components/page-header';
 import { DashboardChart } from '@/components/dashboard/dashboard-chart';
+import {
+  payments,
+  properties,
+  tenants,
+  maintenanceRequests,
+  Payment,
+  MaintenanceRequest,
+} from '@/lib/data';
 import { useAuth } from '@/hooks/use-auth';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where, collectionGroup } from 'firebase/firestore';
-import type { Property, Tenant, Payment, MaintenanceRequest, User } from '@/lib/data';
-import { Skeleton } from '@/components/ui/skeleton';
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const firestore = useFirestore();
-
-  // Memoize queries to prevent re-renders
-  const propertiesQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    if (user.role === 'Admin') return collectionGroup(firestore, 'properties');
-    if (user.role === 'Landlord') return query(collectionGroup(firestore, 'properties'), where('landlordId', '==', user.id));
-    if (user.role === 'Tenant' && user.propertyId) return query(collectionGroup(firestore, 'properties'), where('__name__', '==', `landlords/${user.landlordId}/properties/${user.propertyId}`));
-    return null;
-  }, [firestore, user]);
-
-  const tenantsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    if (user.role === 'Admin') return collection(firestore, 'tenants');
-    if (user.role === 'Landlord') return query(collection(firestore, 'tenants'), where('landlordId', '==', user.id));
-    return null; // Tenants don't need to see other tenants
-  }, [firestore, user]);
-
-  const paymentsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    // Admin can't query all payments without more specific rules, so we return null for now.
-    if (user.role === 'Admin') return collectionGroup(firestore, 'payments');
-    if (user.role === 'Landlord') return query(collectionGroup(firestore, 'payments'), where('landlordId', '==', user.id));
-    if (user.role === 'Tenant') {
-       return query(
-          collectionGroup(firestore, 'payments'),
-          where('tenantId', '==', user.id)
-        );
-    }
-    return null;
-  }, [firestore, user]);
-
-  const maintenanceRequestsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-     if (user.role === 'Admin') return collectionGroup(firestore, 'maintenanceRequests');
-    if (user.role === 'Landlord') return query(collectionGroup(firestore, 'maintenanceRequests'), where('landlordId', '==', user.id));
-     if (user.role === 'Tenant') {
-        return query(
-          collectionGroup(firestore, 'maintenanceRequests'),
-          where('tenantId', '==', user.id)
-        );
-    }
-    return null;
-  }, [firestore, user]);
-
-  const allUsersQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'users');
-  }, [firestore]);
   
-  const { data: properties, isLoading: loadingProperties } = useCollection<Property>(propertiesQuery as any);
-  const { data: tenants, isLoading: loadingTenants } = useCollection<Tenant>(tenantsQuery);
-  const { data: payments, isLoading: loadingPayments } = useCollection<Payment>(paymentsQuery as any);
-  const { data: maintenanceRequests, isLoading: loadingMaintenance } = useCollection<MaintenanceRequest>(maintenanceRequestsQuery as any);
-  const { data: allUsers, isLoading: loadingUsers } = useCollection<User>(allUsersQuery);
-  
-  if (!user || loadingProperties || loadingTenants || loadingPayments || loadingMaintenance || loadingUsers) {
-    return (
-        <>
-            <PageHeader
-                title="Dashboard"
-                description={`Welcome back, loading your properties...`}
-            />
-            <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4">
-                <Skeleton className="h-28" />
-                <Skeleton className="h-28" />
-                <Skeleton className="h-28" />
-                <Skeleton className="h-28" />
-            </div>
-            <div className="mt-8 grid gap-4 md:gap-8 lg:grid-cols-2 xl:grid-cols-3">
-              <Skeleton className="h-96 xl:col-span-2" />
-              <Skeleton className="h-96" />
-            </div>
-        </>
-    );
+  if (!user) {
+    return null; // Or some loading state
   }
 
   const isTenant = user.role === 'Tenant';
 
-  const activeTenants = tenants?.filter((t) => t.status === 'active').length || 0;
-  const totalProperties = properties?.length || 0;
-  const openMaintenance = maintenanceRequests?.filter(
-    (m) => m.status !== 'resolved'
-  ).length || 0;
-  const outstandingRent = (payments || [])
-    .filter((p) => p.status === 'overdue')
+  const userProperties = isTenant ? [] : properties.filter(p => p.landlordId === user.id);
+  const userTenants = isTenant ? [] : tenants.filter(t => t.landlordId === user.id);
+
+  const activeTenants = userTenants.filter((t) => t.status === 'active').length;
+  const totalProperties = userProperties.length;
+  const openMaintenance = maintenanceRequests.filter(
+    (m) => m.status !== 'resolved' && userProperties.some(p => p.id === m.propertyId)
+  ).length;
+  const outstandingRent = payments
+    .filter((p) => p.status === 'overdue' && userTenants.some(t => t.id === p.tenantId))
     .reduce((acc, p) => acc + p.amount, 0);
 
-  const recentPayments = [...(payments || [])]
-    .filter((p) => p.status === 'paid')
+  const recentPayments = [...payments]
+    .filter((p) => p.status === 'paid' && userTenants.some(t => t.id === p.tenantId))
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 2);
 
-  const recentMaintenance = [...(maintenanceRequests || [])]
+  const recentMaintenance = [...maintenanceRequests]
+    .filter(m => userProperties.some(p => p.id === m.propertyId))
     .sort(
       (a, b) =>
         new Date(b.dateReported).getTime() - new Date(a.dateReported).getTime()
@@ -192,7 +128,7 @@ export default function DashboardPage() {
             <div className="text-2xl font-bold">
               ${outstandingRent.toLocaleString()}
             </div>
-            <p className="text-xs text-muted-foreground">From {(payments || []).filter(p=>p.status === 'overdue').length} tenant(s)</p>
+            <p className="text-xs text-muted-foreground">From {payments.filter(p=>p.status === 'overdue').length} tenant(s)</p>
           </CardContent>
         </Card>
       </div>
@@ -210,11 +146,11 @@ export default function DashboardPage() {
               recentActivities.map((activity) => {
                 if ('amount' in activity) {
                   // It's a Payment
-                  const tenant = allUsers?.find(
-                    (t) => t.id === (activity as Payment).tenantId && t.role === 'Tenant'
+                  const tenant = tenants.find(
+                    (t) => t.id === (activity as Payment).tenantId
                   );
-                  const property = properties?.find(
-                    (p) => p.id === (tenant as Tenant)?.propertyId
+                  const property = properties.find(
+                    (p) => p.id === tenant?.propertyId
                   );
                   return (
                     <div key={activity.id} className="flex items-center gap-4">
@@ -243,10 +179,10 @@ export default function DashboardPage() {
                   );
                 } else {
                   // It's a MaintenanceRequest
-                  const tenant = allUsers?.find(
+                  const tenant = tenants.find(
                     (t) => t.id === (activity as MaintenanceRequest).tenantId
                   );
-                  const property = properties?.find(
+                  const property = properties.find(
                     (p) => p.id === (activity as MaintenanceRequest).propertyId
                   );
                   return (
@@ -286,5 +222,3 @@ export default function DashboardPage() {
     </>
   );
 }
-
-    

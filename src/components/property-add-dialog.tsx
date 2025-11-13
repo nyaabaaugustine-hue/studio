@@ -17,8 +17,7 @@ import { UploadCloud } from "lucide-react";
 import Image from "next/image";
 import { useState, ChangeEvent, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, query, where } from "firebase/firestore";
+import { landlords } from "@/lib/data";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 
 
@@ -31,8 +30,7 @@ type AddEditPropertyDialogProps = {
 
 export function AddEditPropertyDialog({ property, onSave, isOpen, setIsOpen }: AddEditPropertyDialogProps) {
   const { user } = useAuth();
-  const firestore = useFirestore();
-
+  
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [rent, setRent] = useState<number | ''>('');
@@ -41,14 +39,6 @@ export function AddEditPropertyDialog({ property, onSave, isOpen, setIsOpen }: A
   const [imageUrl, setImageUrl] = useState("https://picsum.photos/seed/newprop/800/600");
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [landlordId, setLandlordId] = useState('');
-
-  const landlordsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'users'), where('role', '==', 'Landlord'));
-  }, [firestore]);
-  
-  const { data: landlords } = useCollection<Landlord>(landlordsQuery);
-
 
   useEffect(() => {
     if (isOpen && property) {

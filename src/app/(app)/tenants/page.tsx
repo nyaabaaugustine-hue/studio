@@ -5,6 +5,11 @@ import { MoreHorizontal, PlusCircle } from 'lucide-react';
 import { useState } from 'react';
 import Link from 'next/link';
 
+import {
+  tenants as initialTenants,
+  properties,
+  type Tenant,
+} from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -41,76 +46,36 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { useAuth } from '@/hooks/use-auth';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where, doc } from 'firebase/firestore';
-import type { Tenant, Property } from '@/lib/data';
-import {
-  addDocumentNonBlocking,
-  deleteDocumentNonBlocking,
-  setDocumentNonBlocking,
-} from '@/firebase/non-blocking-updates';
-import { Skeleton } from '@/components/ui/skeleton';
 
 export default function TenantsPage() {
-  const { user } = useAuth();
-  const firestore = useFirestore();
-
+  const [tenants, setTenants] = useState<Tenant[]>(initialTenants);
   const [editingTenant, setEditingTenant] = useState<Tenant | null>(null);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [tenantToDelete, setTenantToDelete] = useState<Tenant | null>(null);
-
-  const tenantsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    if (user.role === 'Admin') return collection(firestore, 'users'); // Will need filtering client-side for tenants
-    if (user.role === 'Landlord')
-      return query(collection(firestore, 'users'), where('landlordId', '==', user.id), where('role', '==', 'Tenant'));
-    return null;
-  }, [firestore, user]);
-
-  const propertiesQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    return collection(firestore, 'properties'); // simplified for demo
-  }, [firestore, user]);
-
-  const { data: allUsers, isLoading: loadingTenants } =
-    useCollection<Tenant>(tenantsQuery);
-  const { data: properties, isLoading: loadingProperties } =
-    useCollection<Property>(propertiesQuery);
-
-  const tenants = allUsers?.filter(u => u.role === 'Tenant');
 
   const handleSaveTenant = (
     tenantData: Omit<Tenant, 'id' | 'role' | 'username'>,
     id?: string
   ) => {
-    if (!firestore) return;
-    const { landlordId, propertyId, ...restOfData } = tenantData;
-
-    const dataToSave = {
-      ...restOfData,
-      role: 'Tenant',
-      landlordId,
-      propertyId,
-    };
-
     if (id) {
-      // Editing existing tenant
-      const docRef = doc(firestore, 'users', id);
-      setDocumentNonBlocking(docRef, dataToSave, { merge: true });
+      setTenants(
+        tenants.map((t) =>
+          t.id === id ? { ...t, ...tenantData, role: 'Tenant', username: t.username } : t
+        )
+      );
     } else {
-      // Adding new tenant
-      // Note: This simplified approach doesn't create a Firebase Auth user.
-      // A full implementation would first create the user in Auth, get the UID,
-      // and then create the Firestore document with that UID.
-      addDocumentNonBlocking(collection(firestore, 'users'), dataToSave);
+      const newTenant = {
+        ...tenantData,
+        id: `t${tenants.length + 1}`,
+        role: 'Tenant' as const,
+        username: tenantData.name.toLowerCase().replace(' ', '_'),
+      };
+      setTenants([newTenant, ...tenants]);
     }
   };
 
   const handleDeleteTenant = (id: string) => {
-    if (!firestore) return;
-    const docRef = doc(firestore, 'users', id);
-    deleteDocumentNonBlocking(docRef);
+    setTenants(tenants.filter((t) => t.id !== id));
     setTenantToDelete(null);
   };
 
@@ -123,41 +88,6 @@ export default function TenantsPage() {
     setEditingTenant(null);
     setIsAddDialogOpen(true);
   };
-
-  if (loadingTenants || loadingProperties) {
-    return (
-      <>
-        <PageHeader
-          title="Tenants"
-          description="Manage your tenants and their information."
-        >
-          <Button disabled>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Add Tenant
-          </Button>
-        </PageHeader>
-        <Card>
-          <CardHeader>
-            <Skeleton className="h-6 w-1/3" />
-            <Skeleton className="h-4 w-2/3" />
-          </CardHeader>
-          <CardContent>
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="flex items-center space-x-4 p-4">
-                <Skeleton className="h-16 w-16 rounded-full" />
-                <div className="space-y-2 flex-1">
-                  <Skeleton className="h-4 w-1/4" />
-                  <Skeleton className="h-4 w-1/2" />
-                </div>
-                <Skeleton className="h-8 w-20" />
-                <Skeleton className="h-8 w-20" />
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </>
-    );
-  }
 
   return (
     <>
@@ -202,8 +132,8 @@ export default function TenantsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {tenants && tenants.map((tenant) => {
-                const property = properties?.find(
+              {tenants.map((tenant) => {
+                const property = properties.find(
                   (p) => p.id === tenant.propertyId
                 );
                 return (
@@ -265,7 +195,7 @@ export default function TenantsPage() {
                           >
                             Edit
                           </DropdownMenuItem>
-                          <DropdownMenuItem asChild>
+                           <DropdownMenuItem asChild>
                              <Link href={`/tenants/${tenant.id}`}>View Details</Link>
                           </DropdownMenuItem>
                           <DropdownMenuItem

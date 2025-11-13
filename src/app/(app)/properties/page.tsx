@@ -2,13 +2,11 @@
 'use client';
 import Image from 'next/image';
 import {
-  collectionGroup,
-  query,
-  where,
-  doc,
-  deleteDoc,
-} from 'firebase/firestore';
-
+  properties as initialProperties,
+  tenants as initialTenants,
+  type Property,
+  type Tenant,
+} from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import {
   Card,
@@ -36,7 +34,6 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '@/components/page-header';
 import { useState } from 'react';
-import type { Property, Tenant, User } from '@/lib/data';
 import { AddEditPropertyDialog } from '@/components/property-add-dialog';
 import {
   AlertDialog,
@@ -48,19 +45,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { useAuth } from '@/hooks/use-auth';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { Skeleton } from '@/components/ui/skeleton';
-import {
-  setDocumentNonBlocking,
-  addDocumentNonBlocking,
-  deleteDocumentNonBlocking,
-} from '@/firebase/non-blocking-updates';
-import { collection } from 'firebase/firestore';
 
 export default function PropertiesPage() {
-  const { user } = useAuth();
-  const firestore = useFirestore();
+  const [properties, setProperties] = useState<Property[]>(initialProperties);
+  const [tenants, setTenants] = useState<Tenant[]>(initialTenants);
 
   const [editingProperty, setEditingProperty] = useState<Property | null>(null);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -68,57 +56,25 @@ export default function PropertiesPage() {
     null
   );
 
-  const propertiesQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    if (user.role === 'Admin') return collectionGroup(firestore, 'properties');
-    if (user.role === 'Landlord')
-      return query(
-        collection(firestore, `landlords/${user.id}/properties`),
-        where('landlordId', '==', user.id)
-      );
-    return null;
-  }, [firestore, user]);
-
-  const tenantsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'tenants');
-  }, [firestore]);
-
-  const { data: properties, isLoading: loadingProperties } =
-    useCollection<Property>(propertiesQuery as any);
-  const { data: tenants, isLoading: loadingTenants } =
-    useCollection<Tenant>(tenantsQuery);
-
   const handleSaveProperty = (
     propertyData: Omit<Property, 'id'>,
     id?: string
   ) => {
-    if (!firestore || !user || user.role === 'Tenant') return;
-
-    const landlordId =
-      user.role === 'Admin' ? propertyData.landlordId : user.id;
-    if (!landlordId) return;
-
-    const collectionRef = collection(firestore, `landlords/${landlordId}/properties`);
-
     if (id) {
-      // Editing existing property
-      const docRef = doc(collectionRef, id);
-      setDocumentNonBlocking(docRef, propertyData, { merge: true });
+      setProperties(
+        properties.map((p) => (p.id === id ? { ...p, ...propertyData } : p))
+      );
     } else {
-      // Adding new property
-      addDocumentNonBlocking(collectionRef, propertyData);
+      const newProperty = {
+        ...propertyData,
+        id: `p${properties.length + 1}`,
+      };
+      setProperties([newProperty, ...properties]);
     }
   };
 
-  const handleDeleteProperty = (property: Property) => {
-    if (!firestore || !property.landlordId) return;
-    const docRef = doc(
-      firestore,
-      `landlords/${property.landlordId}/properties`,
-      property.id
-    );
-    deleteDocumentNonBlocking(docRef);
+  const handleDeleteProperty = (id: string) => {
+    setProperties(properties.filter((p) => p.id !== id));
     setPropertyToDelete(null);
   };
 
@@ -131,37 +87,6 @@ export default function PropertiesPage() {
     setEditingProperty(null);
     setIsAddDialogOpen(true);
   };
-
-  if (loadingProperties || loadingTenants) {
-    return (
-      <>
-        <PageHeader
-          title="Properties"
-          description="View and manage all your properties."
-        >
-          <Button>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Add Property
-          </Button>
-        </PageHeader>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {[...Array(4)].map((_, i) => (
-            <Card key={i}>
-              <Skeleton className="h-48 w-full" />
-              <CardContent className="p-4 space-y-2">
-                <Skeleton className="h-6 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-                <Skeleton className="h-4 w-1/4" />
-              </CardContent>
-              <CardFooter className="p-4 pt-0">
-                <Skeleton className="h-8 w-1/3" />
-              </CardFooter>
-            </Card>
-          ))}
-        </div>
-      </>
-    );
-  }
 
   return (
     <>
@@ -181,8 +106,8 @@ export default function PropertiesPage() {
         property={editingProperty}
       />
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {properties && properties.map((property) => {
-          const tenant = tenants?.find((t) => t.id === property.tenantId);
+        {properties.map((property) => {
+          const tenant = tenants.find((t) => t.id === property.tenantId);
           return (
             <Card key={property.id}>
               <CardHeader className="p-0">
@@ -276,7 +201,7 @@ export default function PropertiesPage() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={() =>
-                propertyToDelete && handleDeleteProperty(propertyToDelete)
+                propertyToDelete && handleDeleteProperty(propertyToDelete.id)
               }
               className="bg-destructive hover:bg-destructive/90"
             >
