@@ -52,7 +52,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { ProtectedRoute } from '@/components/protected-route';
 
-type UserWithRole = (Tenant | typeof initialLandlord) & { role: 'Admin' | 'Tenant' };
+type UserWithRole = (Omit<Tenant, 'role'> | typeof initialLandlord) & { role: 'Admin' | 'Tenant', username?: string };
 
 function AdminPageComponent() {
   const [landlord, setLandlord] = useState(initialLandlord);
@@ -66,7 +66,7 @@ function AdminPageComponent() {
   const [allowNewSignups, setAllowNewSignups] = useState(true);
 
   const allUsers: UserWithRole[] = [
-    { ...landlord, role: 'Admin' as const },
+    { ...landlord, role: 'Admin' as const, id: 'landlord' },
     ...tenants.map((t) => ({ ...t, role: 'Tenant' as const })),
   ];
 
@@ -80,16 +80,12 @@ function AdminPageComponent() {
     setIsAddUserDialogOpen(true);
   };
 
-  const handleSaveUser = (userData: Partial<Tenant & {role: 'Admin' | 'Tenant'}>, id?: string) => {
+  const handleSaveUser = (userData: Partial<UserWithRole>, id?: string) => {
      if (id === 'landlord') {
-        // NOTE: For now, we only allow editing the landlord's name and email.
-        // A more complex system would be needed for role changes.
-        setLandlord(prev => ({...prev, ...userData}));
+        setLandlord(prev => ({...prev, ...userData, id: 'landlord'}));
      } else if (id) {
-        // Editing tenant
         setTenants(prev => prev.map(t => t.id === id ? { ...t, ...userData as Tenant } : t));
      } else {
-        // Adding new tenant
         const newTenant: Tenant = {
             id: `t${tenants.length + 1}`,
             name: userData.name || 'New User',
@@ -97,7 +93,7 @@ function AdminPageComponent() {
             propertyId: userData.propertyId || '',
             status: 'pending',
             rentDueDate: new Date().toISOString(),
-            avatarUrl: 'https://picsum.photos/seed/newtenant/100/100',
+            avatarUrl: userData.avatarUrl || 'https://picsum.photos/seed/newtenant/100/100',
             avatarHint: 'person photo',
         };
         setTenants(prev => [newTenant, ...prev]);
@@ -106,8 +102,6 @@ function AdminPageComponent() {
 
   const handleDeleteUser = (id: string) => {
     if (id === 'landlord') {
-        // For safety, let's prevent deleting the main admin for now.
-        // You could show a toast message here.
         console.warn("Cannot delete the primary landlord account.");
         setUserToDelete(null);
         return;
@@ -318,3 +312,5 @@ export default function AdminPage() {
         </ProtectedRoute>
     )
 }
+
+    
