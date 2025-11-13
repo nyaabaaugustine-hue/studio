@@ -1,0 +1,212 @@
+
+"use client";
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tenant, properties } from "@/lib/data";
+import { UploadCloud } from "lucide-react";
+import Image from "next/image";
+import { useState, ChangeEvent, useEffect } from "react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
+import { landlord } from "@/lib/data";
+
+type UserWithRole = (Tenant | typeof landlord) & { role: 'Admin' | 'Tenant' };
+
+type AddEditUserDialogProps = {
+  user?: UserWithRole | null;
+  onSave: (userData: Partial<Tenant & { role: 'Admin' | 'Tenant' }>, id?: string) => void;
+  isOpen: boolean;
+  setIsOpen: (isOpen: boolean) => void;
+};
+
+export function AddEditUserDialog({
+  user,
+  onSave,
+  isOpen,
+  setIsOpen,
+}: AddEditUserDialogProps) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [propertyId, setPropertyId] = useState("");
+  const [role, setRole] = useState<"Tenant" | "Admin">("Tenant");
+  const [avatarUrl, setAvatarUrl] = useState("https://picsum.photos/seed/newuser/100/100");
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen && user) {
+      setName(user.name);
+      setEmail(user.email);
+      setRole(user.role);
+      setAvatarUrl(user.avatarUrl || "https://picsum.photos/seed/newuser/100/100");
+      setAvatarPreview(user.avatarUrl || null);
+      if ('propertyId' in user) {
+        setPropertyId(user.propertyId);
+      }
+    } else if (!isOpen) {
+      // Reset form when dialog is closed
+      setName("");
+      setEmail("");
+      setPropertyId("");
+      setRole("Tenant");
+      setAvatarUrl("https://picsum.photos/seed/newuser/100/100");
+      setAvatarPreview(null);
+    }
+  }, [user, isOpen]);
+
+  const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = reader.result as string;
+        setAvatarUrl(result);
+        setAvatarPreview(result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSave = () => {
+    if (!name || !email || (role === 'Tenant' && !propertyId)) return;
+    onSave(
+      {
+        name,
+        email,
+        propertyId,
+        role,
+        avatarUrl,
+        avatarHint: "new user",
+      },
+      user?.id
+    );
+    setIsOpen(false);
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{user ? "Edit User" : "Add New User"}</DialogTitle>
+          <DialogDescription>
+            {user
+              ? "Update the user's details."
+              : "Fill in the details for the new user."}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="space-y-2">
+            <Label htmlFor="image-upload" className="text-right mb-2">
+              User Avatar
+            </Label>
+            <div className="flex items-center justify-center w-full">
+              <label
+                htmlFor="image-upload"
+                className="flex flex-col items-center justify-center w-24 h-24 border-2 border-dashed rounded-full cursor-pointer bg-muted/50 hover:bg-muted"
+              >
+                {avatarPreview ? (
+                  <div className="relative w-full h-full">
+                    <Image
+                      src={avatarPreview}
+                      alt="Avatar preview"
+                      fill
+                      className="object-cover rounded-full"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                    <UploadCloud className="w-8 h-8 text-muted-foreground" />
+                  </div>
+                )}
+                <Input
+                  id="image-upload"
+                  type="file"
+                  className="hidden"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="name">Full Name</Label>
+            <Input
+              id="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="John Doe"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="john.doe@example.com"
+            />
+          </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="role">Role</Label>
+              <Select
+                value={role}
+                onValueChange={(value) => setRole(value as "Tenant" | "Admin")}
+                disabled={!!user} // Disable role change on edit for simplicity
+              >
+                <SelectTrigger id="role">
+                  <SelectValue placeholder="Select a role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Tenant">Tenant</SelectItem>
+                  <SelectItem value="Admin">Admin</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          
+          {role === 'Tenant' && (
+            <div className="space-y-2">
+              <Label htmlFor="property">Property</Label>
+              <Select value={propertyId} onValueChange={setPropertyId}>
+                <SelectTrigger id="property">
+                  <SelectValue placeholder="Select a property" />
+                </SelectTrigger>
+                <SelectContent>
+                  {properties.map((prop) => (
+                    <SelectItem key={prop.id} value={prop.id}>
+                      {prop.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setIsOpen(false)}>
+            Cancel
+          </Button>
+          <Button onClick={handleSave}>Save changes</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

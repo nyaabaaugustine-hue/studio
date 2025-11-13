@@ -6,6 +6,7 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -17,10 +18,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { tenants, landlord } from '@/lib/data';
+import {
+  tenants as initialTenants,
+  landlord as initialLandlord,
+  type Tenant,
+} from '@/lib/data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { MoreHorizontal, ShieldCheck, User } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, ShieldCheck, User } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,12 +38,82 @@ import { Separator } from '@/components/ui/separator';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import Link from 'next/link';
+import { useState } from 'react';
+import { AddEditUserDialog } from '@/components/admin/add-edit-user-dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+
+type UserWithRole = (Tenant | typeof initialLandlord) & { role: 'Admin' | 'Tenant' };
 
 export default function AdminPage() {
-  const allUsers = [
+  const [landlord, setLandlord] = useState(initialLandlord);
+  const [tenants, setTenants] = useState<Tenant[]>(initialTenants);
+
+  const [editingUser, setEditingUser] = useState<UserWithRole | null>(null);
+  const [isAddUserDialogOpen, setIsAddUserDialogOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<UserWithRole | null>(null);
+  
+  const [isMaintenanceMode, setIsMaintenanceMode] = useState(false);
+  const [allowNewSignups, setAllowNewSignups] = useState(true);
+
+  const allUsers: UserWithRole[] = [
     { ...landlord, role: 'Admin' as const },
     ...tenants.map((t) => ({ ...t, role: 'Tenant' as const })),
   ];
+
+  const openAddDialog = () => {
+    setEditingUser(null);
+    setIsAddUserDialogOpen(true);
+  };
+  
+  const openEditDialog = (user: UserWithRole) => {
+    setEditingUser(user);
+    setIsAddUserDialogOpen(true);
+  };
+
+  const handleSaveUser = (userData: Partial<Tenant & {role: 'Admin' | 'Tenant'}>, id?: string) => {
+     if (id === 'landlord') {
+        // NOTE: For now, we only allow editing the landlord's name and email.
+        // A more complex system would be needed for role changes.
+        setLandlord(prev => ({...prev, ...userData}));
+     } else if (id) {
+        // Editing tenant
+        setTenants(prev => prev.map(t => t.id === id ? { ...t, ...userData as Tenant } : t));
+     } else {
+        // Adding new tenant
+        const newTenant: Tenant = {
+            id: `t${tenants.length + 1}`,
+            name: userData.name || 'New User',
+            email: userData.email || '',
+            propertyId: userData.propertyId || '',
+            status: 'pending',
+            rentDueDate: new Date().toISOString(),
+            avatarUrl: 'https://picsum.photos/seed/newtenant/100/100',
+            avatarHint: 'person photo',
+        };
+        setTenants(prev => [newTenant, ...prev]);
+     }
+  };
+
+  const handleDeleteUser = (id: string) => {
+    if (id === 'landlord') {
+        // For safety, let's prevent deleting the main admin for now.
+        // You could show a toast message here.
+        console.warn("Cannot delete the primary landlord account.");
+        setUserToDelete(null);
+        return;
+    }
+    setTenants(prev => prev.filter(t => t.id !== id));
+    setUserToDelete(null);
+  };
 
   return (
     <>
@@ -46,13 +121,26 @@ export default function AdminPage() {
         title="Admin"
         description="Manage application-wide settings and data."
       />
+       <AddEditUserDialog 
+            isOpen={isAddUserDialogOpen}
+            setIsOpen={setIsAddUserDialogOpen}
+            onSave={handleSaveUser}
+            user={editingUser}
+        />
+
       <div className="grid gap-8">
         <Card>
-          <CardHeader>
-            <CardTitle>User Management</CardTitle>
-            <CardDescription>
-              View and manage all users in the system.
-            </CardDescription>
+          <CardHeader className="flex-row justify-between items-center">
+            <div>
+              <CardTitle>User Management</CardTitle>
+              <CardDescription>
+                View and manage all users in the system.
+              </CardDescription>
+            </div>
+             <Button onClick={openAddDialog}>
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Add User
+            </Button>
           </CardHeader>
           <CardContent>
             <Table>
@@ -122,8 +210,8 @@ export default function AdminPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem>Edit User</DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive">
+                          <DropdownMenuItem onSelect={() => openEditDialog(user)}>Edit User</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => setUserToDelete(user)} className="text-destructive">
                             Delete User
                           </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -151,7 +239,11 @@ export default function AdminPage() {
                   Temporarily disable access to the app for all users except admins.
                 </p>
               </div>
-              <Switch id="maintenance-mode" />
+              <Switch 
+                id="maintenance-mode" 
+                checked={isMaintenanceMode}
+                onCheckedChange={setIsMaintenanceMode}
+              />
             </div>
             <Separator />
              <div className="flex items-center justify-between">
@@ -161,9 +253,16 @@ export default function AdminPage() {
                   Control whether new users can register for an account.
                 </p>
               </div>
-              <Switch id="new-signups" defaultChecked />
+              <Switch 
+                id="new-signups" 
+                checked={allowNewSignups}
+                onCheckedChange={setAllowNewSignups}
+              />
             </div>
           </CardContent>
+           <CardFooter>
+            <Button>Save Settings</Button>
+          </CardFooter>
         </Card>
         
          <Card>
@@ -180,6 +279,33 @@ export default function AdminPage() {
           </CardContent>
         </Card>
       </div>
+
+       <AlertDialog
+        open={!!userToDelete}
+        onOpenChange={() => setUserToDelete(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete this
+              user and all their associated data.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() =>
+                userToDelete &&
+                handleDeleteUser(userToDelete.id)
+              }
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
