@@ -8,7 +8,6 @@ import {
   Landmark,
   LayoutDashboard,
   MessageSquare,
-  PanelLeft,
   Settings,
   ShieldAlert,
   Users,
