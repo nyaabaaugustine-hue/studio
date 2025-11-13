@@ -1,6 +1,6 @@
 'use client';
-import { useFormState, useFormStatus } from 'react-dom';
-import { useEffect, useState } from 'react';
+import { useFormStatus } from 'react-dom';
+import { useActionState, useState } from 'react';
 import {
   Card,
   CardContent,
@@ -40,7 +40,7 @@ function SubmitButton() {
 }
 
 export function ReminderForm() {
-  const [state, formAction] = useFormState(generateReminderAction, initialState);
+  const [state, formAction] = useActionState(generateReminderAction, initialState);
   const [selectedTenantId, setSelectedTenantId] = useState('');
   const [copied, setCopied] = useState(false);
 
