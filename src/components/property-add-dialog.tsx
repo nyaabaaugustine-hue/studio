@@ -26,14 +26,20 @@ type AddEditPropertyDialogProps = {
 export function AddEditPropertyDialog({ property, children, onSave }: AddEditPropertyDialogProps) {
   const [open, setOpen] = useState(false);
   const [address, setAddress] = useState(property?.address || "");
-  const [rent, setRent] = useState(property?.rent || 0);
+  const [rent, setRent] = useState<number | ''>(property?.rent || '');
   const [bedrooms, setBedrooms] = useState(property?.bedrooms || 1);
   const [bathrooms, setBathrooms] = useState(property?.bathrooms || 1);
   const [imageUrl] = useState(property?.imageUrl || "https://picsum.photos/seed/newprop/800/600");
 
   const handleSave = () => {
-    onSave({ address, rent, bedrooms, bathrooms, imageUrl, imageHint: 'new property' });
+    if (rent === '') return;
+    onSave({ address, rent: Number(rent), bedrooms, bathrooms, imageUrl, imageHint: 'new property' });
     setOpen(false);
+    // Reset form
+    setAddress('');
+    setRent('');
+    setBedrooms(1);
+    setBathrooms(1);
   };
 
   return (
@@ -69,7 +75,7 @@ export function AddEditPropertyDialog({ property, children, onSave }: AddEditPro
               id="rent"
               type="number"
               value={rent}
-              onChange={(e) => setRent(Number(e.target.value))}
+              onChange={(e) => setRent(e.target.value === '' ? '' : Number(e.target.value))}
               className="col-span-3"
               placeholder="1500"
             />
@@ -100,6 +106,7 @@ export function AddEditPropertyDialog({ property, children, onSave }: AddEditPro
           </div>
         </div>
         <DialogFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
           <Button onClick={handleSave}>Save changes</Button>
         </DialogFooter>
       </DialogContent>
