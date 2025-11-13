@@ -1,3 +1,4 @@
+
 import Image from 'next/image';
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
 
@@ -83,7 +84,12 @@ export default function TenantsPage() {
                       />
                     </TableCell>
                     <TableCell className="font-medium">{tenant.name}</TableCell>
-                    <TableCell>{property?.address}</TableCell>
+                    <TableCell>
+                      <div className="font-medium">{property?.name}</div>
+                      <div className="hidden text-sm text-muted-foreground md:inline">
+                        {property?.address}
+                      </div>
+                    </TableCell>
                     <TableCell className="hidden md:table-cell">
                       <Badge 
                         variant={tenant.status === 'active' ? 'default' : 'secondary'}
