@@ -2,13 +2,14 @@
 'use client';
 import Image from 'next/image';
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 
 import {
   tenants as initialTenants,
   properties,
   type Tenant,
+  allUsers as initialAllUsers,
 } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -53,29 +54,51 @@ export default function TenantsPage() {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [tenantToDelete, setTenantToDelete] = useState<Tenant | null>(null);
 
+  useEffect(() => {
+    const storedUsers = localStorage.getItem("allUsers");
+    if (storedUsers) {
+      const users = JSON.parse(storedUsers);
+      setTenants(users.filter((u: any) => u.role === 'Tenant'));
+    } else {
+      setTenants(initialTenants);
+    }
+  }, []);
+
   const handleSaveTenant = (
-    tenantData: Omit<Tenant, 'id' | 'role' | 'username'>,
+    tenantData: Omit<Tenant, 'id' | 'role'>,
     id?: string
   ) => {
+    let updatedTenants;
     if (id) {
-      setTenants(
-        tenants.map((t) =>
-          t.id === id ? { ...t, ...tenantData, role: 'Tenant', username: t.username } : t
-        )
+      updatedTenants = tenants.map((t) =>
+        t.id === id ? { ...t, ...tenantData, role: 'Tenant' } : t
       );
     } else {
       const newTenant = {
         ...tenantData,
-        id: `t${tenants.length + 1}`,
+        id: `t${tenants.length + Date.now()}`,
         role: 'Tenant' as const,
-        username: tenantData.name.toLowerCase().replace(' ', '_'),
       };
-      setTenants([newTenant, ...tenants]);
+      updatedTenants = [newTenant, ...tenants];
     }
+    setTenants(updatedTenants);
+
+    // Also update the full user list in localStorage to enable login
+    const storedAllUsers = localStorage.getItem('allUsers');
+    const allUsers = storedAllUsers ? JSON.parse(storedAllUsers) : initialAllUsers;
+    const otherUsers = allUsers.filter((u: any) => u.role !== 'Tenant');
+    localStorage.setItem('allUsers', JSON.stringify([...otherUsers, ...updatedTenants]));
   };
 
   const handleDeleteTenant = (id: string) => {
-    setTenants(tenants.filter((t) => t.id !== id));
+    const updatedTenants = tenants.filter((t) => t.id !== id);
+    setTenants(updatedTenants);
+    
+    const storedAllUsers = localStorage.getItem('allUsers');
+    const allUsers = storedAllUsers ? JSON.parse(storedAllUsers) : initialAllUsers;
+    const otherUsers = allUsers.filter((u: any) => u.role !== 'Tenant');
+    localStorage.setItem('allUsers', JSON.stringify([...otherUsers, ...updatedTenants]));
+    
     setTenantToDelete(null);
   };
 

@@ -31,7 +31,7 @@ import { cn } from "@/lib/utils";
 
 type AddEditTenantDialogProps = {
   tenant?: Tenant | null;
-  onSave: (tenant: Omit<Tenant, "id" | "role" | "username">, id?: string) => void;
+  onSave: (tenant: Omit<Tenant, "id" | "role">, id?: string) => void;
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
 };
@@ -44,6 +44,8 @@ export function AddEditTenantDialog({
 }: AddEditTenantDialogProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [propertyId, setPropertyId] = useState("");
   const [status, setStatus] = useState<Tenant["status"]>("pending");
   const [rentDueDate, setRentDueDate] = useState<Date | undefined>(new Date());
@@ -54,6 +56,8 @@ export function AddEditTenantDialog({
     if (isOpen && tenant) {
       setName(tenant.name);
       setEmail(tenant.email);
+      setUsername(tenant.username);
+      setPassword('');
       setPropertyId(tenant.propertyId);
       setStatus(tenant.status);
       setRentDueDate(new Date(tenant.rentDueDate));
@@ -63,6 +67,8 @@ export function AddEditTenantDialog({
       // Reset form for new tenant
       setName("");
       setEmail("");
+      setUsername("");
+      setPassword("");
       setPropertyId("");
       setStatus("pending");
       setRentDueDate(new Date());
@@ -89,7 +95,8 @@ export function AddEditTenantDialog({
   };
 
   const handleSave = () => {
-    if (!name || !email || !propertyId || !rentDueDate) return;
+    if (!name || !email || !username || !propertyId || !rentDueDate) return;
+    if (!tenant && !password) return; // Require password for new users
 
     const selectedProperty = properties.find(p => p.id === propertyId);
     if (!selectedProperty) return;
@@ -98,6 +105,7 @@ export function AddEditTenantDialog({
       {
         name,
         email,
+        username,
         propertyId,
         status,
         rentDueDate: rentDueDate.toISOString(),
@@ -112,7 +120,7 @@ export function AddEditTenantDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{tenant ? "Edit Tenant" : "Add New Tenant"}</DialogTitle>
           <DialogDescription>
@@ -177,6 +185,27 @@ export function AddEditTenantDialog({
             </div>
 
             <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="username">Username</Label>
+                        <Input
+                        id="username"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        placeholder="johndoe"
+                        />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="password">Password</Label>
+                        <Input
+                        id="password"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder={tenant ? "Set new password" : "••••••••"}
+                        />
+                    </div>
+                </div>
                  <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                     <Label htmlFor="property">Property</Label>
