@@ -34,6 +34,7 @@ import { useAuth } from '@/hooks/use-auth';
 const allMenuItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['Admin', 'Landlord', 'Tenant'] },
   { href: '/properties', label: 'Properties', icon: Building2, roles: ['Admin', 'Landlord'] },
+  { href: '/landlords', label: 'Landlords', icon: Users, roles: ['Admin'] },
   { href: '/tenants', label: 'Tenants', icon: Users, roles: ['Admin', 'Landlord'] },
   { href: '/payments', label: 'Payments', icon: CreditCard, roles: ['Admin', 'Landlord', 'Tenant'] },
   { href: '/maintenance', label: 'Maintenance', icon: Wrench, roles: ['Admin', 'Landlord', 'Tenant'] },
