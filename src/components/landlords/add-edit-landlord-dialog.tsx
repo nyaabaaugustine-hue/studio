@@ -33,6 +33,7 @@ export function AddEditLandlordDialog({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("https://picsum.photos/seed/newlandlord/100/100");
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
@@ -41,6 +42,7 @@ export function AddEditLandlordDialog({
       setName(landlord.name);
       setEmail(landlord.email);
       setUsername(landlord.username);
+      setPassword(''); // Don't show existing password
       setAvatarUrl(landlord.avatarUrl);
       setAvatarPreview(landlord.avatarUrl);
     } else if (isOpen && !landlord) {
@@ -48,6 +50,7 @@ export function AddEditLandlordDialog({
       setName("");
       setEmail("");
       setUsername("");
+      setPassword('');
       setAvatarUrl("https://picsum.photos/seed/newlandlord/100/100");
       setAvatarPreview(null);
     }
@@ -72,6 +75,7 @@ export function AddEditLandlordDialog({
 
   const handleSave = () => {
     if (!name || !email || !username) return;
+    if (!landlord && !password) return; // Require password for new users
 
     onSave(
       {
@@ -88,7 +92,7 @@ export function AddEditLandlordDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{landlord ? "Edit Landlord" : "Add New Landlord"}</DialogTitle>
           <DialogDescription>
@@ -97,8 +101,8 @@ export function AddEditLandlordDialog({
               : "Fill in the details for the new landlord."}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4">
-            <div className="flex flex-col items-center gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 py-4">
+             <div className="flex flex-col items-center md:items-start gap-4">
                  <div className="space-y-2">
                     <Label htmlFor="image-upload" className="text-center block">
                     Landlord Avatar
@@ -130,35 +134,47 @@ export function AddEditLandlordDialog({
                         />
                     </label>
                 </div>
-            </div>
-            <div className="w-full space-y-2">
-                <Label htmlFor="name">Full Name</Label>
-                <Input
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="John Smith"
-                />
+                 <div className="w-full space-y-2">
+                    <Label htmlFor="name">Full Name</Label>
+                    <Input
+                    id="name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="John Smith"
+                    />
+                </div>
+                 <div className="w-full space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="landlord@example.com"
+                    />
+                </div>
             </div>
 
-            <div className="w-full space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="landlord@example.com"
-                />
-            </div>
-             <div className="w-full space-y-2">
-                <Label htmlFor="username">Username</Label>
-                <Input
-                id="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="johnsmith"
-                />
+            <div className="space-y-4">
+                <div className="space-y-2">
+                    <Label htmlFor="username">Username</Label>
+                    <Input
+                    id="username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="johnsmith"
+                    />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="password">Password</Label>
+                    <Input
+                    id="password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={landlord ? "Set new password" : "••••••••"}
+                    />
+                </div>
             </div>
         </div>
         <DialogFooter>

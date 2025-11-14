@@ -9,6 +9,7 @@ import {
   landlords as initialLandlords,
   properties,
   type Landlord,
+  allUsers as initialAllUsers,
 } from '@/lib/data';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -64,10 +65,12 @@ function LandlordsPageContent() {
   const [landlordToDelete, setLandlordToDelete] = useState<Landlord | null>(null);
 
   useEffect(() => {
-    const storedLandlords = localStorage.getItem("allUsers");
-    if (storedLandlords) {
-      const users = JSON.parse(storedLandlords);
+    const storedUsers = localStorage.getItem("allUsers");
+    if (storedUsers) {
+      const users = JSON.parse(storedUsers);
       setLandlords(users.filter((u: any) => u.role === 'Landlord'));
+    } else {
+      setLandlords(initialLandlords);
     }
   }, []);
 
@@ -81,9 +84,9 @@ function LandlordsPageContent() {
         l.id === id ? { ...l, ...landlordData, role: 'Landlord' } : l
       );
     } else {
-      const newLandlord = {
+      const newLandlord: Landlord = {
         ...landlordData,
-        id: `l${landlords.length + 1}`,
+        id: `l${landlords.length + Date.now()}`, // More unique ID
         role: 'Landlord' as const,
       };
       updatedLandlords = [newLandlord, ...landlords];
@@ -91,13 +94,21 @@ function LandlordsPageContent() {
     setLandlords(updatedLandlords);
     
     // Also update the full user list in localStorage to enable login
-    const allUsers = JSON.parse(localStorage.getItem('allUsers') || '[]');
+    const storedAllUsers = localStorage.getItem('allUsers');
+    const allUsers = storedAllUsers ? JSON.parse(storedAllUsers) : initialAllUsers;
     const otherUsers = allUsers.filter((u: any) => u.role !== 'Landlord');
     localStorage.setItem('allUsers', JSON.stringify([...otherUsers, ...updatedLandlords]));
   };
 
   const handleDeleteLandlord = (id: string) => {
-    setLandlords(landlords.filter((l) => l.id !== id));
+    const updatedLandlords = landlords.filter((l) => l.id !== id);
+    setLandlords(updatedLandlords);
+    
+    const storedAllUsers = localStorage.getItem('allUsers');
+    const allUsers = storedAllUsers ? JSON.parse(storedAllUsers) : initialAllUsers;
+    const otherUsers = allUsers.filter((u: any) => u.role !== 'Landlord');
+    localStorage.setItem('allUsers', JSON.stringify([...otherUsers, ...updatedLandlords]));
+
     setLandlordToDelete(null);
   };
 
